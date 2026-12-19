@@ -262,6 +262,10 @@ async function handleDocxFile(file, source = 'home') {
   const showMsg = source === 'validator' ? showValidatorStatus : showStatus;
 
   if (!file.name.toLowerCase().endsWith('.docx')) {
+    if (typeof handleNonDocxFile === 'function') {
+      await handleNonDocxFile(file, source);
+      return;
+    }
     showMsg('File harus berformat .docx (bukan .doc atau .pdf).', 'error');
     return;
   }

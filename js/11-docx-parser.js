@@ -59,6 +59,7 @@ function parseDocxHtml(rawHtml, options = {}) {
       starAnswerIndices: [],
       explanationHtml: '',
       explanationSubStep: 0,
+      questionSubStep: 0,
       isSuspectBlock: true
     });
   }
@@ -83,7 +84,8 @@ function parseDocxHtml(rawHtml, options = {}) {
       explicitForcedShort: false,
       starAnswerIndices: [],
       explanationHtml: '',
-      explanationSubStep: 0
+      explanationSubStep: 0,
+      questionSubStep: 0
     };
     activeField = 'question';
   }
@@ -383,6 +385,30 @@ function parseDocxHtml(rawHtml, options = {}) {
     // 9. Penomoran manual soal ("1.", "1)", "Soal 1:", "No. 1")
     const qStart = matchQuestionStart(cleanHtml);
     if (qStart && !isHeading) {
+      if (activeField === 'question' && current && current.options.length === 0 && !current.explicitAnswerRaw && !qStart.explicitPrefixWord) {
+        const usesParenStyle = /^\s*\d{1,3}\s*\)/.test(plain);
+        const stemPlain = htmlToPlainText(current.questionHtml);
+        const stemExpectsStatements = STATEMENT_INTRO_RE.test(stemPlain) || /:\s*$/.test(stemPlain.trim());
+        const expectedNextQ = current.explicitNumber !== null ? current.explicitNumber + 1 : null;
+
+        if (
+          qStart.number === 1 &&
+          (stemExpectsStatements || usesParenStyle || (expectedNextQ !== null && expectedNextQ !== 1))
+        ) {
+          current.questionSubStep = 1;
+          current.questionHtml = joinHtmlBlocks(current.questionHtml, cleanHtml);
+          return;
+        }
+        if (current.questionSubStep > 0 && qStart.number === current.questionSubStep + 1) {
+          current.questionSubStep = qStart.number;
+          current.questionHtml = joinHtmlBlocks(current.questionHtml, cleanHtml);
+          return;
+        }
+        if (usesParenStyle && expectedNextQ !== null && qStart.number !== expectedNextQ) {
+          current.questionHtml = joinHtmlBlocks(current.questionHtml, cleanHtml);
+          return;
+        }
+      }
       if (activeField === 'explanation' && current && !qStart.explicitPrefixWord) {
         if (qStart.number === 1) {
           current.explanationSubStep = 1;
@@ -449,8 +475,65 @@ function parseDocxHtml(rawHtml, options = {}) {
     });
   }
 
-  function listLooksLikeStatements(listToken, nextToken) {
+  function tokenStartsWithAnswer(tok) {
+    if (!tok || tok.type !== 'paragraph' || !tok.lines || tok.lines.length === 0) return false;
+    return matchAnswerLine(htmlToPlainText(tok.lines[0])) !== null;
+  }
+
+  function hasUpcomingOptionList(tokenList, startIdx) {
+    for (let i = startIdx; i < tokenList.length && i < startIdx + 5; i += 1) {
+      const t = tokenList[i];
+      if (!t) continue;
+      if (t.type === 'paragraph' && t.lines && t.lines.length > 0) {
+        const firstPlain = htmlToPlainText(t.lines[0]);
+        if (matchAnswerLine(firstPlain) !== null) return false;
+        if (RECAP_HEADING_RE.test(firstPlain)) return false;
+        if (matchQuestionStart(t.lines[0])) return false;
+        if (matchOptionPrefix(stripLeadingCheckboxFromHtml(t.lines[0]).html)) return true;
+        if (splitHorizontalOptions(t.lines[0], 0)) return true;
+        continue;
+      }
+      if (t.type === 'list') {
+        return !listHasNestedLists(t) &&
+          t.items.length >= 2 &&
+          t.items.length <= CONFIG.OPTION_LABELS.length &&
+          !listLooksLikeQuestions(t);
+      }
+      if (t.type === 'table') {
+        if (hasOptionLayoutSignals(t, false)) return true;
+        continue;
+      }
+      break;
+    }
+    return false;
+  }
+
+  function hasUpcomingOptionListInBlocks(blocks, startIdx) {
+    for (let i = startIdx; i < blocks.length && i < startIdx + 5; i += 1) {
+      const b = blocks[i];
+      if (!b) continue;
+      if (b.kind === 'line') {
+        const plain = htmlToPlainText(b.html);
+        if (matchAnswerLine(plain) !== null) return false;
+        if (matchOptionPrefix(stripLeadingCheckboxFromHtml(b.html).html)) return true;
+        if (splitHorizontalOptions(b.html, 0)) return true;
+        continue;
+      }
+      if (b.kind === 'list') {
+        return !listHasNestedLists(b.token) &&
+          b.token.items.length >= 2 &&
+          b.token.items.length <= CONFIG.OPTION_LABELS.length &&
+          !listLooksLikeQuestions(b.token);
+      }
+      if (b.kind === 'table' && hasOptionLayoutSignals(b.token, false)) return true;
+    }
+    return false;
+  }
+
+  function listLooksLikeStatements(listToken, nextToken, hasFollowingOptionList = false) {
     if (!current || !listToken || !listToken.items.length) return false;
+    if (tokenStartsWithAnswer(nextToken)) return false;
+    if (hasFollowingOptionList) return true;
     const stemPlain = htmlToPlainText(current.questionHtml);
     if (STATEMENT_INTRO_RE.test(stemPlain)) return true;
 
@@ -474,7 +557,7 @@ function parseDocxHtml(rawHtml, options = {}) {
     return false;
   }
 
-  function processListToken(listToken, depth = 0, nextToken = null) {
+  function processListToken(listToken, depth = 0, nextToken = null, hasFollowingOptionList = false) {
     if (inAnswerKeySection) {
       listToken.items.forEach((item, idx) => {
         const plain = htmlToPlainText(combineItemLinesHtml(item));
@@ -510,12 +593,120 @@ function parseDocxHtml(rawHtml, options = {}) {
       return;
     }
 
+    // Tangani kasus baris kunci ("ANS: ...") ikut masuk sebagai <li> terakhir di dalam daftar opsi
+    if (
+      !listHasNestedLists(listToken) &&
+      listToken.items.length >= 3 &&
+      listToken.items.length <= CONFIG.OPTION_LABELS.length + 1 &&
+      (!current || current.options.length === 0 || activeField === 'answer')
+    ) {
+      const lastItem = listToken.items[listToken.items.length - 1];
+      const lastItemHtml = combineItemLinesHtml(lastItem);
+      const lastItemPlain = htmlToPlainText(lastItemHtml);
+      if (matchAnswerLine(lastItemPlain) !== null) {
+        if (activeField === 'answer' && pendingStem) {
+          saveCurrentQuestion();
+        }
+        if (!current && pendingStem) {
+          promotePendingStemIfNeeded();
+        }
+        const optItems = listToken.items.slice(0, -1);
+        if (current && current.options.length === 0 && optItems.length >= 2 && optItems.length <= CONFIG.OPTION_LABELS.length) {
+          processOptionsListToken({ ...listToken, items: optItems });
+          processLine(lastItemHtml, false, false);
+          return;
+        }
+      }
+    }
+
+    // Tangani kasus Mammoth menggabungkan [pengantar soal, pernyataan 1, pernyataan 2, ...]
+    // menjadi 1 <ol> datar (karena berbeda numId tetapi sama ilvl=0) yang diikuti paragraf
+    // pertanyaan lanjutan dan daftar opsi jawaban.
+    if (
+      listToken.ordered &&
+      !listHasNestedLists(listToken) &&
+      listToken.items.length >= 2 &&
+      !tokenStartsWithAnswer(nextToken) &&
+      hasFollowingOptionList &&
+      (!current || activeField === 'answer')
+    ) {
+      const firstItemHtml = combineItemLinesHtml(listToken.items[0]);
+      const firstItemPlain = htmlToPlainText(firstItemHtml);
+      if (hasRenderableContent(firstItemHtml) && STATEMENT_INTRO_RE.test(firstItemPlain)) {
+        if (activeField === 'answer') saveCurrentQuestion();
+        startQuestion(null, firstItemHtml, true);
+        listToken.items.slice(1).forEach((item, idx) => {
+          const itemHtml = combineItemLinesHtml(item);
+          if (!hasRenderableContent(itemHtml)) return;
+          current.questionHtml = joinHtmlBlocks(current.questionHtml, `${idx + 1}. ${itemHtml}`);
+        });
+        return;
+      }
+    }
+
+    // Tangani kasus 1 <ol> datar berisi [pertanyaan, opsi A, opsi B, ..., opsi E] diikuti baris "ANS: ..."
+    if (
+      !listHasNestedLists(listToken) &&
+      listToken.items.length >= 3 &&
+      listToken.items.length <= CONFIG.OPTION_LABELS.length + 1 &&
+      tokenStartsWithAnswer(nextToken) &&
+      (!current || activeField === 'answer' || (current.options.length === 0 && !hasRenderableContent(current.questionHtml)))
+    ) {
+      const firstItemHtml = combineItemLinesHtml(listToken.items[0]);
+      const restItems = listToken.items.slice(1);
+      const restLookLikeOptions = restItems.every((item) => {
+        const txt = htmlToPlainText(combineItemLinesHtml(item));
+        return !QUESTION_PREFIX_RE.test(txt);
+      });
+      if (hasRenderableContent(firstItemHtml) && restLookLikeOptions && restItems.length >= 2 && restItems.length <= CONFIG.OPTION_LABELS.length) {
+        if (activeField === 'answer') saveCurrentQuestion();
+        startQuestion(null, firstItemHtml, true);
+        processOptionsListToken({ ...listToken, items: restItems });
+        return;
+      }
+    }
+
+    // Jika stem sebelumnya masih berada di pendingStem (soal tanpa nomor / diputus oleh ANS:),
+    // promosikan menjadi soal aktif sebelum memeriksa apakah list ini pernyataan atau opsi A–E.
+    if (
+      !current &&
+      pendingStem &&
+      !listHasNestedLists(listToken) &&
+      !listLooksLikeQuestions(listToken) &&
+      (
+        hasFollowingOptionList ||
+        tokenStartsWithAnswer(nextToken) ||
+        STATEMENT_INTRO_RE.test(htmlToPlainText(pendingStem)) ||
+        (listToken.items.length >= 2 && listToken.items.length <= CONFIG.OPTION_LABELS.length)
+      )
+    ) {
+      promotePendingStemIfNeeded();
+    }
+
+    // Daftar berbutir/bernomor berisi 1 item yang berada di dalam stem pertanyaan (mis. terpotong page break)
+    // harus digabung ke teks pertanyaan, bukan dijadikan soal baru.
     if (
       current &&
       current.options.length === 0 &&
       activeField === 'question' &&
       !listHasNestedLists(listToken) &&
-      listLooksLikeStatements(listToken, nextToken)
+      listToken.items.length === 1 &&
+      !listLooksLikeQuestions(listToken)
+    ) {
+      const onlyHtml = combineItemLinesHtml(listToken.items[0]);
+      if (hasRenderableContent(onlyHtml) && !matchOptionPrefix(stripLeadingCheckboxFromHtml(onlyHtml).html)) {
+        const marker = listToken.ordered ? '1. ' : '• ';
+        current.questionHtml = joinHtmlBlocks(current.questionHtml, `${marker}${onlyHtml}`);
+        return;
+      }
+    }
+
+    if (
+      current &&
+      current.options.length === 0 &&
+      activeField === 'question' &&
+      !listHasNestedLists(listToken) &&
+      listLooksLikeStatements(listToken, nextToken, hasFollowingOptionList)
     ) {
       listToken.items.forEach((item, idx) => {
         const itemHtml = combineItemLinesHtml(item);
@@ -533,7 +724,7 @@ function parseDocxHtml(rawHtml, options = {}) {
       current &&
       current.options.length === 0 &&
       activeField === 'question' &&
-      (depth > 0 || !listLooksLikeQuestions(listToken));
+      (depth > 0 || tokenStartsWithAnswer(nextToken) || !listLooksLikeQuestions(listToken));
 
     if (isCandidateOptionList) {
       processOptionsListToken(listToken);
@@ -576,7 +767,7 @@ function parseDocxHtml(rawHtml, options = {}) {
             processLine(blk.html, false, false);
           }
         } else if (blk.kind === 'list') {
-          processListToken(blk.token, depth + 1, pseudoNext);
+          processListToken(blk.token, depth + 1, pseudoNext, hasUpcomingOptionListInBlocks(item.blocks, bIdx + 1));
         } else if (blk.kind === 'table') {
           processTableToken(blk.token);
         }
@@ -816,7 +1007,7 @@ function parseDocxHtml(rawHtml, options = {}) {
     } else if (token.type === 'paragraph') {
       token.lines.forEach((lineHtml) => processLine(lineHtml, false, true));
     } else if (token.type === 'list') {
-      processListToken(token, 0, nextToken);
+      processListToken(token, 0, nextToken, hasUpcomingOptionList(tokens, idx + 1));
     } else if (token.type === 'table') {
       processTableToken(token);
     }

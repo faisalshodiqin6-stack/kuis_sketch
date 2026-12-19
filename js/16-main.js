@@ -234,6 +234,7 @@ function setupEvents() {
   });
 
   el.validatorHomeBtn.addEventListener('click', () => navigateTo('home'));
+  el.validatorDownloadDocxBtn.addEventListener('click', downloadValidatorDraftAsDocx);
   el.validatorDiscardBtn.addEventListener('click', discardValidatorDraft);
   el.validatorSaveStartBtn.addEventListener('click', commitValidatorDraftAndStart);
 

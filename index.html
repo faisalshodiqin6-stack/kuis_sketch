@@ -279,8 +279,9 @@
             <path d="M33 44 L33 27 M26 34 L33 27 L40 34" stroke="#EF476F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
           <p class="drop-title">Tarik file <strong>.docx</strong> ke sini atau pilih manual</p>
-          <label for="docx-input" class="sketch-btn btn-yellow">Pilih File DOCX</label>
-          <input id="docx-input" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="sr-only" />
+          <p class="guide-note" style="margin: 0 0 10px 0;">Otomatis mengonversi <code>.pdf</code>, <code>.txt</code>, <code>.md</code>, <code>.html</code>, <code>.rtf</code>, <code>.csv</code>, <code>.tsv</code>, &amp; <code>.json</code> ke format DOCX.</p>
+          <label for="docx-input" class="sketch-btn btn-yellow">Pilih File Soal</label>
+          <input id="docx-input" type="file" accept=".docx,.pdf,.txt,.md,.html,.htm,.rtf,.csv,.tsv,.json,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,text/plain,text/html,text/csv,application/json" class="sr-only" />
         </div>
 
         <div id="status-message" class="status-box hidden" role="status" aria-live="polite"></div>
@@ -450,14 +451,14 @@ Kunci: Soekarno | Ir. Soekarno | Sukarno</pre>
         </div>
 
         <div id="validator-dropzone" class="dropzone validator-dropzone" role="region" aria-label="Area unggah file DOCX untuk pratinjau">
-          <p class="drop-title">Tarik file <strong>.docx</strong> ke sini untuk diperiksa dulu</p>
+          <p class="drop-title">Tarik file <strong>.docx</strong> (atau PDF/TXT/MD/HTML/RTF/CSV/JSON) ke sini</p>
           <div class="validator-drop-actions">
-            <label for="validator-docx-input" class="sketch-btn btn-yellow btn-small">Pilih File DOCX</label>
+            <label for="validator-docx-input" class="sketch-btn btn-yellow btn-small">Pilih File Soal</label>
             <button id="validator-load-active-btn" class="sketch-btn btn-sky btn-small" type="button">
               Muat Kuis Aktif ke Pratinjau
             </button>
           </div>
-          <input id="validator-docx-input" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="sr-only" />
+          <input id="validator-docx-input" type="file" accept=".docx,.pdf,.txt,.md,.html,.htm,.rtf,.csv,.tsv,.json,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,text/plain,text/html,text/csv,application/json" class="sr-only" />
         </div>
 
         <div id="validator-status" class="status-box hidden" role="status" aria-live="polite"></div>
@@ -492,6 +493,7 @@ Kunci: Soekarno | Ir. Soekarno | Sukarno</pre>
             </p>
             <div class="validator-save-actions">
               <button id="validator-home-btn" class="sketch-btn btn-paper" type="button">← Kembali</button>
+              <button id="validator-download-docx-btn" class="sketch-btn btn-sky" type="button">Unduh .docx</button>
               <button id="validator-discard-btn" class="sketch-btn btn-pink" type="button">Hapus Draf</button>
               <button id="validator-save-start-btn" class="sketch-btn btn-mint btn-lg" type="button" disabled>
                 Simpan &amp; Mulai Kuis →
@@ -605,10 +607,11 @@ Kunci: Soekarno | Ir. Soekarno | Sukarno</pre>
   <script defer src="./js/05-navigation.js"></script>
   <script defer src="./js/06-html-sanitizer.js"></script>
   <script defer src="./js/07-html-dom-utils.js"></script>
-  <script defer src="./js/08-docx-rules.js"></script>
+  <script defer src="./js/08-docx-rules.js?v=6.4.8"></script>
   <script defer src="./js/09-docx-tokens.js"></script>
-  <script defer src="./js/10-docx-media-loader.js"></script>
-  <script defer src="./js/11-docx-parser.js"></script>
+  <script defer src="./js/10-docx-media-loader.js?v=6.4.8"></script>
+  <script defer src="./js/10b-file-converter.js?v=6.4.8"></script>
+  <script defer src="./js/11-docx-parser.js?v=6.4.8"></script>
   <script defer src="./js/12-quiz-engine.js"></script>
   <script defer src="./js/13-validator-core.js"></script>
   <script defer src="./js/14-validator-ui.js"></script>

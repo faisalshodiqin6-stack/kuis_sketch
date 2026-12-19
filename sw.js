@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kuis-sketch-v6-4-1-modular';
+const CACHE_NAME = 'kuis-sketch-v6-4-8-modular';
 const APP_SHELL = [
   './',
   './index.html',
@@ -25,6 +25,7 @@ const APP_SHELL = [
   './js/08-docx-rules.js',
   './js/09-docx-tokens.js',
   './js/10-docx-media-loader.js',
+  './js/10b-file-converter.js',
   './js/11-docx-parser.js',
   './js/12-quiz-engine.js',
   './js/13-validator-core.js',
@@ -69,18 +70,27 @@ self.addEventListener('fetch', (event) => {
   const reqUrl = new URL(request.url);
   if (reqUrl.protocol !== 'http:' && reqUrl.protocol !== 'https:') return;
 
-  // Navigasi halaman: utamakan jaringan agar selalu segar, fallback ke cache saat offline
-  if (request.mode === 'navigate') {
+  // HTML, JS, dan CSS milik aplikasi: utamakan jaringan agar pembaruan kode langsung aktif,
+  // fallback ke cache saat offline.
+  const isSameOriginCode =
+    reqUrl.origin === self.location.origin &&
+    (request.mode === 'navigate' || /\.(?:html|js|css|json)$/i.test(reqUrl.pathname));
+
+  if (isSameOriginCode) {
     event.respondWith((async () => {
       try {
-        const netRes = await fetch(request);
+        const netRes = await fetch(request, { cache: 'no-cache' });
         if (netRes.ok) {
           const cache = await caches.open(CACHE_NAME);
-          cache.put('./index.html', netRes.clone());
+          const cacheKey = request.mode === 'navigate' ? './index.html' : request;
+          cache.put(cacheKey, netRes.clone());
         }
         return netRes;
       } catch {
-        return (await caches.match(request)) || (await caches.match('./index.html'));
+        return (
+          (await caches.match(request)) ||
+          (request.mode === 'navigate' ? await caches.match('./index.html') : Response.error())
+        );
       }
     })());
     return;
