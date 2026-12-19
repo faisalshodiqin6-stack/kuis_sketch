@@ -1,0 +1,31 @@
+{
+  "name": "Kuis Sketch",
+  "short_name": "Kuis Sketch",
+  "description": "Aplikasi kuis bergaya buku sketsa dengan validator DOCX, draf otomatis, impor soal multi-tipe (PG, PG Kompleks, Benar/Salah, Isian Singkat), bacaan, gambar, tabel, dan penyimpanan IndexedDB.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FFFDF5",
+  "theme_color": "#FFD166",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect x='8' y='8' width='176' height='176' rx='38' fill='%23FFD166' stroke='%232B2D42' stroke-width='10'/%3E%3Crect x='44' y='34' width='104' height='124' rx='14' transform='rotate(-4 96 96)' fill='%23FFFDF5' stroke='%232B2D42' stroke-width='8'/%3E%3Ccircle cx='98' cy='78' r='24' fill='%2306D6A0' stroke='%232B2D42' stroke-width='7'/%3E%3Cpath d='M88 79 L95 86 L109 70' fill='none' stroke='%232B2D42' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M68 120 L122 116' stroke='%23EF476F' stroke-width='8' stroke-linecap='round'/%3E%3Cpath d='M68 136 L108 133' stroke='%234CC9F0' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

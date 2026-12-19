@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#FFD166" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>Kuis Sketch — Versi Langsung Coba (v6.4 Validator DOCX, Draf Otomatis, Multi-Tipe &amp; PWA)</title>
+  <!-- Pasang tema lebih awal untuk mencegah kilatan putih saat halaman dimuat -->
+  <script src="./js/theme-init.js"></script>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect x='8' y='8' width='176' height='176' rx='38' fill='%23FFD166' stroke='%232B2D42' stroke-width='10'/%3E%3Crect x='44' y='34' width='104' height='124' rx='14' transform='rotate(-4 96 96)' fill='%23FFFDF5' stroke='%232B2D42' stroke-width='8'/%3E%3Ccircle cx='98' cy='78' r='24' fill='%2306D6A0' stroke='%232B2D42' stroke-width='7'/%3E%3Cpath d='M88 79 L95 86 L109 70' fill='none' stroke='%232B2D42' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M68 120 L122 116' stroke='%23EF476F' stroke-width='8' stroke-linecap='round'/%3E%3Cpath d='M68 136 L108 133' stroke='%234CC9F0' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Patrick+Hand&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/01-variables.css" />
+  <link rel="stylesheet" href="./css/02-layout-nav.css" />
+  <link rel="stylesheet" href="./css/03-components.css" />
+  <link rel="stylesheet" href="./css/04-quiz.css" />
+  <link rel="stylesheet" href="./css/05-passage-types.css" />
+  <link rel="stylesheet" href="./css/06-footer-responsive.css" />
+  <link rel="stylesheet" href="./css/07-media-lightbox.css" />
+  <link rel="stylesheet" href="./css/08-validator.css" />
+  <link rel="stylesheet" href="./css/09-animations.css" />
+</head>
+<body>
+  <!-- 1. UTILITY / STICKY NAV + TOP BAR + DROPDOWN MEGA MENU -->
+  <header class="sticky-nav">
+    <div class="sticky-nav-inner">
+      <div class="brand-group">
+        <!-- Tombol Hamburger (tampil di layar < 960px) -->
+        <button id="menu-toggle-btn" class="icon-btn hamburger-btn" type="button" aria-label="Buka menu navigasi" aria-controls="side-nav" aria-expanded="false">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+          </svg>
+        </button>
+
+        <button class="brand-link" type="button" data-route="home" aria-label="Kuis Sketch Beranda">
+          <span class="brand-dot" aria-hidden="true">✓</span>
+          <span class="brand-text">Kuis Sketch</span>
+        </button>
+      </div>
+
+      <!-- Navigasi Atas Horizontal (4 item utama agar rapi dan mudah dipindai) -->
+      <nav class="top-nav" aria-label="Navigasi Utama">
+        <button class="nav-pill-btn is-active" type="button" data-route="home" data-nav-match="home">Beranda</button>
+        <button class="nav-pill-btn" type="button" data-route="quiz" data-nav-match="quiz">Mulai Kuis</button>
+
+        <!-- Item Dropdown & Mega Menu -->
+        <div class="top-nav-item">
+          <button id="mega-toggle-btn" class="nav-pill-btn" type="button" data-nav-match="katalog" aria-expanded="false" aria-controls="mega-menu">
+            <span>Katalog</span>
+            <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+
+          <div id="mega-menu" class="mega-menu hidden" role="region" aria-label="Menu katalog soal">
+            <div class="mega-menu-head">
+              <div>
+                <h2 class="mega-menu-title">Katalog &amp; Fitur (Placeholder)</h2>
+                <p class="mega-menu-note">Hierarki dibuat dangkal agar mudah dipindai.</p>
+              </div>
+              <button class="sketch-btn btn-small btn-yellow" type="button" data-route="katalog-semua">
+                Semua →
+              </button>
+            </div>
+            <div class="mega-grid">
+              <div>
+                <h3 class="mega-col-title">Kategori Soal</h3>
+                <ul class="mega-list">
+                  <li><button class="mega-link" type="button" data-route="katalog-umum">Pengetahuan Umum<small>Slot paket dasar</small></button></li>
+                  <li><button class="mega-link" type="button" data-route="katalog-matematika">Matematika<small>Berhitung &amp; logika</small></button></li>
+                  <li><button class="mega-link" type="button" data-route="katalog-sains">Sains &amp; Teknologi<small>IPA &amp; kode dasar</small></button></li>
+                </ul>
+              </div>
+              <div>
+                <h3 class="mega-col-title">Mode Belajar</h3>
+                <ul class="mega-list">
+                  <li><button class="mega-link" type="button" data-route="mode-latihan">Latihan Santai<small>Tanpa batas waktu</small></button></li>
+                  <li><button class="mega-link" type="button" data-route="mode-ujian">Mode Ujian<small>Slot fitur timer</small></button></li>
+                  <li><button class="mega-link" type="button" data-route="mode-flashcard">Kartu Hafalan<small>Slot flashcard</small></button></li>
+                </ul>
+              </div>
+              <div>
+                <h3 class="mega-col-title">Alat Pendukung</h3>
+                <ul class="mega-list">
+                  <li><button class="mega-link" type="button" data-route="alat-template">Template DOCX<small>Contoh siap pakai</small></button></li>
+                  <li><button class="mega-link" type="button" data-route="alat-validator">Cek Format Soal<small>Pratinjau &amp; edit impor</small></button></li>
+                  <li><button class="mega-link" type="button" data-route="alat-ekspor">Ekspor Nilai<small>Slot CSV / PDF</small></button></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button class="nav-pill-btn" type="button" data-route="panduan" data-nav-match="panduan">Panduan</button>
+      </nav>
+
+      <!-- Utility Nav (tetap terjangkau saat scroll) -->
+      <div class="utility-actions">
+        <form id="nav-search-form" class="utility-search" role="search">
+          <label for="nav-search-input" class="sr-only">Cari paket soal</label>
+          <input id="nav-search-input" type="search" placeholder="Cari kuis..." />
+          <button class="search-go-btn" type="submit" aria-label="Cari">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2.4" />
+              <path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+            </svg>
+          </button>
+        </form>
+
+        <button id="theme-toggle-btn" class="sketch-btn btn-paper theme-toggle" type="button" aria-pressed="false" aria-label="Ganti ke mode gelap">
+          <svg id="theme-icon-moon" class="ui-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5Z" fill="#FFD166" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+          </svg>
+          <svg id="theme-icon-sun" class="ui-icon hidden" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.5" fill="#FFD166" stroke="currentColor" stroke-width="2.2" />
+            <path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+          <span id="theme-toggle-label" class="theme-label">Gelap</span>
+        </button>
+
+        <button class="sketch-btn btn-sky login-btn" type="button" data-route="masuk" data-nav-match="masuk">Masuk</button>
+
+        <button id="install-btn" class="sketch-btn btn-lavender install-nav-btn hidden" type="button">
+          + Instal
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Backdrop untuk Drawer Mobile -->
+  <div id="drawer-backdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+
+  <!-- 2. TATA LETAK WORKSPACE: SIDE NAVIGATION + KONTEN UTAMA -->
+  <div class="page-layout">
+    <!-- Navigasi Samping (menjadi Drawer geser di layar mobile) -->
+    <aside id="side-nav" class="side-nav" aria-label="Navigasi samping">
+      <div class="side-nav-header">
+        <h2 class="side-nav-title">Menu Samping</h2>
+        <button id="side-nav-close-btn" class="icon-btn side-nav-close" type="button" aria-label="Tutup menu navigasi">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Pencarian versi drawer mobile -->
+      <form id="drawer-search-form" class="mobile-drawer-search" role="search">
+        <label for="drawer-search-input" class="sr-only">Cari paket soal</label>
+        <input id="drawer-search-input" type="search" placeholder="Cari kuis atau menu..." />
+        <button class="search-go-btn" type="submit" aria-label="Cari">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2.4" />
+            <path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+          </svg>
+        </button>
+      </form>
+
+      <nav aria-label="Kategori aplikasi">
+        <div class="side-group">
+          <p class="side-group-label">Utama</p>
+          <ul class="side-list">
+            <li>
+              <button class="side-link is-active" type="button" data-route="home" data-nav-match="home">
+                <span class="side-link-left">Beranda &amp; Impor</span>
+              </button>
+            </li>
+            <li>
+              <button class="side-link" type="button" data-route="quiz" data-nav-match="quiz">
+                <span class="side-link-left">Mainkan Kuis</span>
+              </button>
+            </li>
+            <li>
+              <button class="side-link" type="button" data-route="bank-soal" data-nav-match="bank-soal">
+                <span class="side-link-left">Bank Soal</span>
+                <span class="side-soon-badge">Nanti</span>
+              </button>
+            </li>
+            <li>
+              <button class="side-link" type="button" data-route="riwayat" data-nav-match="riwayat">
+                <span class="side-link-left">Riwayat Nilai</span>
+                <span class="side-soon-badge">Nanti</span>
+              </button>
+            </li>
+            <li>
+              <button class="side-link" type="button" data-route="peringkat" data-nav-match="peringkat">
+                <span class="side-link-left">Peringkat</span>
+                <span class="side-soon-badge">Nanti</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <div class="side-group">
+          <p class="side-group-label">Katalog Cepat</p>
+          <ul class="side-list">
+            <li>
+              <button class="side-link" type="button" data-route="katalog-semua" data-nav-match="katalog">
+                <span class="side-link-left">Semua Kategori</span>
+                <span class="side-soon-badge">Nanti</span>
+              </button>
+            </li>
+            <li>
+              <button class="side-link" type="button" data-route="mode-ujian" data-nav-match="mode-ujian">
+                <span class="side-link-left">Mode Ujian</span>
+                <span class="side-soon-badge">Nanti</span>
+              </button>
+            </li>
+            <li>
+              <button class="side-link" type="button" data-route="alat-template" data-nav-match="alat-template">
+                <span class="side-link-left">Template DOCX</span>
+                <span class="side-soon-badge">Nanti</span>
+              </button>
+            </li>
+            <li>
+              <button class="side-link" type="button" data-route="alat-validator" data-nav-match="alat-validator">
+                <span class="side-link-left">Cek Format Soal</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <div class="side-group">
+          <p class="side-group-label">Lainnya</p>
+          <ul class="side-list">
+            <li>
+              <button class="side-link" type="button" data-route="panduan" data-nav-match="panduan">
+                <span class="side-link-left">Panduan</span>
+                <span class="side-soon-badge">Nanti</span>
+              </button>
+            </li>
+            <li>
+              <button class="side-link" type="button" data-route="pengaturan" data-nav-match="pengaturan">
+                <span class="side-link-left">Pengaturan</span>
+                <span class="side-soon-badge">Nanti</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </nav>
+
+      <div class="side-drawer-footer">
+        <button class="sketch-btn btn-sky btn-small" type="button" data-route="masuk">Masuk / Akun (Placeholder)</button>
+        <button class="sketch-btn btn-paper btn-small" type="button" data-route="bantuan">Pusat Bantuan</button>
+      </div>
+    </aside>
+
+    <!-- Area Konten Utama -->
+    <main class="app-main">
+      <!-- 3. BREADCRUMBS -->
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <ol id="breadcrumbs-list" class="breadcrumbs-list">
+          <li class="breadcrumb-item">
+            <span class="breadcrumb-current" aria-current="page">Beranda</span>
+          </li>
+        </ol>
+      </nav>
+
+      <!-- Header dekoratif -->
+      <div class="app-header">
+        <div class="doodle-badge">Buku Kuis • PWA Offline</div>
+        <h1 class="app-title">
+          <span class="highlight">Kuis Sketch</span>
+        </h1>
+        <p class="app-subtitle">Belajar lebih seru dengan gaya coretan warna-warni &amp; impor soal DOCX!</p>
+      </div>
+
+      <!-- A. TAMPILAN BERANDA -->
+      <section id="home-view" class="sketch-card">
+        <div class="tape-top" aria-hidden="true"></div>
+
+        <!-- Area drag & drop / pilih file DOCX -->
+        <div id="dropzone" class="dropzone" role="region" aria-label="Area unggah file DOCX">
+          <svg class="drop-icon" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <path class="drop-doc-body" d="M16 10 L40 10 L50 20 L50 54 L16 54 Z" stroke-width="3.5" stroke-linejoin="round" />
+            <path class="drop-doc-fold" d="M39 10 L39 21 L50 21" stroke-width="3.5" stroke-linejoin="round" />
+            <path d="M33 44 L33 27 M26 34 L33 27 L40 34" stroke="#EF476F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <p class="drop-title">Tarik file <strong>.docx</strong> ke sini atau pilih manual</p>
+          <label for="docx-input" class="sketch-btn btn-yellow">Pilih File DOCX</label>
+          <input id="docx-input" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="sr-only" />
+        </div>
+
+        <div id="status-message" class="status-box hidden" role="status" aria-live="polite"></div>
+
+        <details class="format-guide">
+          <summary>Lihat contoh format soal .docx yang didukung</summary>
+          <pre id="sample-format-text" class="format-sample">Bacalah teks berikut untuk soal nomor 1–2
+Fotosintesis berlangsung di kloroplas daun dengan bantuan cahaya matahari, air, dan karbon dioksida untuk menghasilkan glukosa serta oksigen.
+
+1. Organel tempat berlangsungnya fotosintesis adalah...
+A. Mitokondria
+B. Kloroplas
+C. Ribosom
+D. Lisosom
+Kunci: B
+Pembahasan: Kloroplas mengandung klorofil penyerap cahaya.
+
+2. Manakah hasil dari proses fotosintesis?
+A. Glukosa
+B. Karbon dioksida
+C. Oksigen
+D. Air
+Kunci: A, C
+
+3. Air dibutuhkan dalam proses fotosintesis.
+Kunci: Benar
+
+4. Siapakah presiden pertama Republik Indonesia?
+Kunci: Soekarno | Ir. Soekarno | Sukarno</pre>
+          <p class="guide-note">
+            Tips: Mendukung 4 tipe soal — <strong>Pilihan Ganda</strong> (<code>Kunci: B</code>), <strong>PG Kompleks</strong> (<code>Kunci: A, C</code> atau centang beberapa opsi), <strong>Benar/Salah</strong> (<code>Kunci: Benar/Salah</code>), dan <strong>Isian Singkat</strong> (pisahkan alternatif jawaban dengan <code>|</code> atau <code>;</code>; untuk jawaban berupa 1 huruf A–E pakai awalan <code>Isian: A</code>). Teks bacaan bersama terdeteksi otomatis lewat baris seperti <em>"Bacalah teks berikut untuk soal nomor 1–3"</em>. Tetap mendukung gambar tersemat, tabel data/stimulus, Numbering otomatis Word, rekap <strong>Kunci Jawaban</strong>, dan penyimpanan <strong>IndexedDB</strong>.
+          </p>
+          <button id="copy-sample-btn" class="sketch-btn btn-small btn-sky" type="button">
+            Salin Contoh Format
+          </button>
+        </details>
+
+        <div class="active-quiz-box">
+          <div>
+            <p class="label-tiny">Kuis Aktif</p>
+            <h2 id="quiz-title" class="active-quiz-title">Contoh Kuis Multi-Tipe (4 Tipe + Bacaan)</h2>
+            <p id="quiz-meta" class="active-quiz-meta">4 soal siap dimainkan • 1 bacaan</p>
+          </div>
+          <div class="toggle-group">
+            <label class="checkbox-pill">
+              <input id="shuffle-toggle" type="checkbox" />
+              <span>Acak urutan soal</span>
+            </label>
+            <label class="checkbox-pill">
+              <input id="shuffle-options-toggle" type="checkbox" />
+              <span>Acak posisi opsi (A–E)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button id="start-btn" class="sketch-btn btn-mint btn-lg" type="button">
+            Mulai Kuis →
+          </button>
+          <button id="reset-btn" class="sketch-btn btn-pink hidden" type="button">
+            Kembali ke Contoh
+          </button>
+        </div>
+      </section>
+
+      <!-- B. TAMPILAN KUIS -->
+      <section id="quiz-view" class="sketch-card hidden">
+        <div class="tape-top tape-pink" aria-hidden="true"></div>
+
+        <div class="quiz-topbar">
+          <span id="progress-text" class="mini-tag tag-yellow">Soal 1 / 4</span>
+          <span id="score-badge" class="mini-tag tag-sky">Benar: 0</span>
+          <button id="quit-btn" class="sketch-btn btn-small btn-paper" type="button">Keluar</button>
+        </div>
+
+        <div class="progress-track" aria-hidden="true">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+
+        <div id="passage-box" class="passage-box hidden" aria-label="Teks bacaan"></div>
+
+        <div class="question-block">
+          <div class="question-meta-row">
+            <p id="question-number" class="label-tiny">Pertanyaan #1</p>
+            <span id="question-type-badge" class="mini-tag tag-lavender hidden">Pilihan Ganda</span>
+          </div>
+          <div id="question-text" class="question-text" role="heading" aria-level="2"></div>
+        </div>
+
+        <div id="options-container" class="options-grid"></div>
+
+        <div id="feedback-box" class="feedback-box hidden" aria-live="polite"></div>
+
+        <div class="action-row right-align">
+          <button id="next-btn" class="sketch-btn btn-yellow btn-lg hidden" type="button">
+            Soal Berikutnya →
+          </button>
+        </div>
+      </section>
+
+      <!-- C. TAMPILAN HASIL & PEMBAHASAN -->
+      <section id="result-view" class="sketch-card hidden">
+        <div class="tape-top tape-mint" aria-hidden="true"></div>
+
+        <div class="result-banner">
+          <p class="label-tiny">Kuis Selesai!</p>
+          <div id="final-score" class="score-stamp">100</div>
+          <p id="final-subtitle" class="result-subtitle"></p>
+          <div class="stats-row">
+            <span id="stat-correct" class="mini-tag tag-mint">Benar: 0</span>
+            <span id="stat-wrong" class="mini-tag tag-pink">Salah: 0</span>
+          </div>
+        </div>
+
+        <h3 class="section-heading">Ringkasan Jawaban</h3>
+        <div id="review-list" class="review-list"></div>
+
+        <div class="action-row">
+          <button id="retry-btn" class="sketch-btn btn-mint btn-lg" type="button">
+            Ulangi Kuis
+          </button>
+          <button id="home-btn" class="sketch-btn btn-sky btn-lg" type="button">
+            Beranda / Ganti File
+          </button>
+        </div>
+      </section>
+
+      <!-- D. TAMPILAN PLACEHOLDER UNTUK HALAMAN NAVIGASI ("ISI NANTI") -->
+      <section id="placeholder-view" class="sketch-card hidden">
+        <div class="tape-top tape-blue" aria-hidden="true"></div>
+
+        <div class="placeholder-box">
+          <span id="placeholder-pattern" class="mini-tag tag-lavender">Navigasi</span>
+          <div class="placeholder-doodle" aria-hidden="true">
+            <svg width="38" height="38" viewBox="0 0 24 24" fill="none">
+              <path d="M4 20h4l10-10a2.8 2.8 0 0 0-4-4L4 16v4Z" fill="#FFD166" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+              <path d="M13 7l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </div>
+          <h2 id="placeholder-title" class="placeholder-title">Halaman Placeholder</h2>
+          <p id="placeholder-desc" class="placeholder-desc">
+            Isinya bisa ditambahkan nanti sesuai kebutuhan.
+          </p>
+          <p id="placeholder-meta" class="placeholder-meta">route: "home" • status: placeholder</p>
+        </div>
+
+        <div class="action-row placeholder-actions">
+          <button id="placeholder-home-btn" class="sketch-btn btn-yellow" type="button">
+            ← Kembali ke Beranda
+          </button>
+          <button id="placeholder-quiz-btn" class="sketch-btn btn-mint" type="button">
+            Coba Kuis Sekarang →
+          </button>
+        </div>
+      </section>
+
+      <!-- E. TAMPILAN VALIDATOR / PRATINJAU IMPOR DOCX (alat-validator) -->
+      <section id="validator-view" class="sketch-card hidden">
+        <div class="tape-top tape-blue" aria-hidden="true"></div>
+
+        <div class="validator-head">
+          <span class="mini-tag tag-lavender">Pratinjau &amp; Validasi DOCX</span>
+          <h2 class="validator-title">Cek Format Soal</h2>
+          <p id="validator-file-meta" class="validator-subtitle">
+            Unggah file .docx untuk memeriksa daftar soal, memperbaiki kunci/opsi, atau menghapus blok kop surat sebelum kuis dimulai.
+          </p>
+        </div>
+
+        <div id="validator-dropzone" class="dropzone validator-dropzone" role="region" aria-label="Area unggah file DOCX untuk pratinjau">
+          <p class="drop-title">Tarik file <strong>.docx</strong> ke sini untuk diperiksa dulu</p>
+          <div class="validator-drop-actions">
+            <label for="validator-docx-input" class="sketch-btn btn-yellow btn-small">Pilih File DOCX</label>
+            <button id="validator-load-active-btn" class="sketch-btn btn-sky btn-small" type="button">
+              Muat Kuis Aktif ke Pratinjau
+            </button>
+          </div>
+          <input id="validator-docx-input" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="sr-only" />
+        </div>
+
+        <div id="validator-status" class="status-box hidden" role="status" aria-live="polite"></div>
+
+        <div id="validator-workspace" class="validator-workspace hidden">
+          <div class="validator-title-row">
+            <label for="validator-title-input" class="validator-field-label">Judul Kuis</label>
+            <input id="validator-title-input" type="text" class="validator-input" placeholder="Masukkan judul kuis..." />
+          </div>
+
+          <div class="validator-summary-bar">
+            <div class="validator-stats">
+              <span id="validator-stat-total" class="mini-tag tag-sky">Total: 0</span>
+              <span id="validator-stat-ready" class="mini-tag tag-mint">Siap: 0</span>
+              <span id="validator-stat-issue" class="mini-tag tag-pink">Perlu diperbaiki: 0</span>
+            </div>
+            <div class="validator-filter-group" role="group" aria-label="Filter status soal">
+              <button class="sketch-btn btn-small btn-paper validator-filter-btn is-active" type="button" data-validator-filter="all" aria-pressed="true">Semua (0)</button>
+              <button class="sketch-btn btn-small btn-paper validator-filter-btn" type="button" data-validator-filter="issue" aria-pressed="false">Perlu diperbaiki (0)</button>
+              <button class="sketch-btn btn-small btn-paper validator-filter-btn" type="button" data-validator-filter="ready" aria-pressed="false">Siap (0)</button>
+            </div>
+          </div>
+
+          <p id="validator-media-summary" class="validator-media-note hidden"></p>
+
+          <div id="validator-list" class="validator-list"></div>
+          <p id="validator-empty-filter" class="validator-empty hidden"></p>
+
+          <div class="validator-save-bar">
+            <p id="validator-save-hint" class="validator-save-hint">
+              Hanya soal berstatus "Siap" yang akan diaktifkan ke kuis aktif.
+            </p>
+            <div class="validator-save-actions">
+              <button id="validator-home-btn" class="sketch-btn btn-paper" type="button">← Kembali</button>
+              <button id="validator-discard-btn" class="sketch-btn btn-pink" type="button">Hapus Draf</button>
+              <button id="validator-save-start-btn" class="sketch-btn btn-mint btn-lg" type="button" disabled>
+                Simpan &amp; Mulai Kuis →
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 4. NAVIGASI FOOTER -->
+  <footer class="site-footer" aria-label="Navigasi footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <button class="brand-link" type="button" data-route="home">
+          <span class="brand-dot" aria-hidden="true">✓</span>
+          <span class="brand-text">Kuis Sketch</span>
+        </button>
+        <p>Kerangka navigasi lengkap bergaya buku sketsa untuk belajar dan mengelola kuis berbasis DOCX.</p>
+      </div>
+
+      <div>
+        <h3 class="footer-heading">Peta Situs Ringkas</h3>
+        <ul class="footer-list">
+          <li><button class="footer-link" type="button" data-route="home">Beranda &amp; Impor DOCX</button></li>
+          <li><button class="footer-link" type="button" data-route="quiz">Mulai Kuis</button></li>
+          <li><button class="footer-link" type="button" data-route="katalog-semua">Katalog Soal</button></li>
+          <li><button class="footer-link" type="button" data-route="peta">Peta Situs Lengkap</button></li>
+        </ul>
+      </div>
+
+      <div>
+        <h3 class="footer-heading">Bantuan &amp; Dukungan</h3>
+        <ul class="footer-list">
+          <li><button class="footer-link" type="button" data-route="bantuan">Pusat Bantuan</button></li>
+          <li><button class="footer-link" type="button" data-route="panduan">Panduan Format DOCX</button></li>
+          <li><button class="footer-link" type="button" data-route="kontak">Hubungi Kami</button></li>
+        </ul>
+      </div>
+
+      <div>
+        <h3 class="footer-heading">Tentang &amp; Legal</h3>
+        <ul class="footer-list">
+          <li><button class="footer-link" type="button" data-route="privasi">Kebijakan Privasi</button></li>
+          <li><button class="footer-link" type="button" data-route="syarat">Syarat Penggunaan</button></li>
+          <li><button class="footer-link" type="button" data-route="karier">Karier</button></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>Kuis Sketch PWA • Parser HTML v6.4 + Validator DOCX</span>
+      <span>Tautan sekunder masih berisi placeholder</span>
+    </div>
+  </footer>
+
+  <!-- 5. MENU MOBILE (BOTTOM BAR - RAMAH JEMPOL) -->
+  <nav class="bottom-nav" aria-label="Navigasi bawah ponsel">
+    <button class="bottom-nav-btn is-active" type="button" data-route="home" data-nav-match="home">
+      <svg class="ui-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M4 10.5L12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1v-9.5Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+      </svg>
+      <span>Beranda</span>
+    </button>
+
+    <button class="bottom-nav-btn" type="button" data-route="quiz" data-nav-match="quiz">
+      <svg class="ui-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="2.2" />
+        <path d="M10 8.5l5.5 3.5L10 15.5v-7Z" fill="currentColor" />
+      </svg>
+      <span>Kuis</span>
+    </button>
+
+    <button class="bottom-nav-btn" type="button" data-route="katalog-semua" data-nav-match="katalog">
+      <svg class="ui-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="2.2" />
+        <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="2.2" />
+        <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="2.2" />
+        <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" stroke="currentColor" stroke-width="2.2" />
+      </svg>
+      <span>Katalog</span>
+    </button>
+
+    <button id="bottom-menu-btn" class="bottom-nav-btn" type="button" aria-label="Buka semua menu" aria-controls="side-nav" aria-expanded="false">
+      <svg class="ui-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+      </svg>
+      <span>Menu</span>
+    </button>
+  </nav>
+
+  <!-- 6. MODAL LIGHTBOX PRATINJAU GAMBAR -->
+  <div id="img-lightbox" class="img-lightbox hidden" role="dialog" aria-modal="true" aria-label="Pratinjau gambar">
+    <div id="img-lightbox-backdrop" class="img-lightbox-backdrop"></div>
+    <div class="img-lightbox-dialog">
+      <button id="img-lightbox-close" class="sketch-btn btn-small btn-pink img-lightbox-close" type="button" aria-label="Tutup pratinjau gambar">✕ Tutup</button>
+      <div class="img-lightbox-frame" tabindex="0" aria-label="Area gambar yang dapat digulir">
+        <img id="img-lightbox-img" class="img-lightbox-img" alt="" />
+      </div>
+      <p id="img-lightbox-caption" class="img-lightbox-caption"></p>
+    </div>
+  </div>
+
+  <!-- Pustaka pembaca file DOCX (versi mayor 1 di jsDelivr) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/mammoth@1/mammoth.browser.min.js"></script>
+  <script defer src="./js/01-config.js"></script>
+  <script defer src="./js/02-theme.js"></script>
+  <script defer src="./js/03-storage-utils.js"></script>
+  <script defer src="./js/04-state-dom.js"></script>
+  <script defer src="./js/05-navigation.js"></script>
+  <script defer src="./js/06-html-sanitizer.js"></script>
+  <script defer src="./js/07-html-dom-utils.js"></script>
+  <script defer src="./js/08-docx-rules.js"></script>
+  <script defer src="./js/09-docx-tokens.js"></script>
+  <script defer src="./js/10-docx-media-loader.js"></script>
+  <script defer src="./js/11-docx-parser.js"></script>
+  <script defer src="./js/12-quiz-engine.js"></script>
+  <script defer src="./js/13-validator-core.js"></script>
+  <script defer src="./js/14-validator-ui.js"></script>
+  <script defer src="./js/15-validator-draft.js"></script>
+  <script defer src="./js/16-main.js"></script>
+</body>
+</html>

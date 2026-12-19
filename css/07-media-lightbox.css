@@ -1,0 +1,270 @@
+/* === GAMBAR, TABEL DATA & LIGHTBOX (TAHAP 2) === */
+.sketch-card,
+.feedback-box,
+.review-item {
+  min-width: 0;
+}
+
+.question-text p {
+  margin: 0 0 8px;
+}
+
+.question-text p:last-child {
+  margin-bottom: 0;
+}
+
+.rich-block {
+  margin: 6px 0 0;
+  font-size: 1rem;
+  color: var(--ink);
+  min-width: 0;
+}
+
+.rich-block p {
+  margin: 0 0 6px;
+}
+
+.rich-block p:last-child {
+  margin-bottom: 0;
+}
+
+.review-question.rich-block {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+}
+
+.option-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+
+.option-row > .option-btn {
+  flex: 1;
+  min-width: 0;
+}
+
+.option-zoom-btn {
+  flex-shrink: 0;
+  width: 44px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  color: var(--ink);
+  background: var(--surface-soft);
+  border: 2.5px solid var(--ink);
+  border-radius: 12px 16px 12px 14px / 14px 12px 16px 12px;
+  box-shadow: 3px 3px 0 var(--shadow);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+}
+
+.option-zoom-btn:hover {
+  background: var(--surface-hover);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--shadow);
+}
+
+.option-zoom-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--shadow);
+}
+
+.option-zoom-btn:focus-visible {
+  outline: 3px dashed var(--pink-dark);
+  outline-offset: 2px;
+}
+
+.option-btn[data-option-index="0"] .option-badge { background: var(--yellow); }
+.option-btn[data-option-index="1"] .option-badge { background: var(--blue); }
+.option-btn[data-option-index="2"] .option-badge { background: var(--lavender); }
+.option-btn[data-option-index="3"] .option-badge { background: var(--orange); }
+.option-btn[data-option-index="4"] .option-badge { background: var(--sky); }
+
+.quiz-media-img {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  width: auto;
+  height: auto;
+  margin: 8px auto;
+  padding: 5px;
+  background: #FFFFFF; /* Menjaga diagram PNG transparan tetap terbaca di mode gelap */
+  border: 2.5px solid var(--ink);
+  border-radius: 12px 16px 10px 14px / 14px 10px 16px 12px;
+  box-shadow: 3px 3px 0 var(--shadow);
+  cursor: zoom-in;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.quiz-media-img:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--shadow);
+}
+
+.quiz-media-img:focus-visible {
+  outline: 3px dashed var(--pink-dark);
+  outline-offset: 3px;
+}
+
+.option-label .quiz-media-img {
+  max-height: 180px;
+  margin: 6px 0;
+  cursor: pointer;
+}
+
+.option-label .quiz-media-img:hover {
+  transform: none;
+  box-shadow: 3px 3px 0 var(--shadow);
+}
+
+.feedback-box .quiz-media-img,
+.review-item .quiz-media-img {
+  max-height: 240px;
+  margin: 8px 0;
+}
+
+.quiz-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  margin: 10px 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 2.5px solid var(--ink);
+  border-radius: 12px 16px 12px 14px / 14px 12px 16px 12px;
+  background: var(--paper);
+  box-shadow: 3px 3px 0 var(--shadow);
+}
+
+.option-label .quiz-table-wrap {
+  margin: 6px 0;
+  box-shadow: 2px 2px 0 var(--shadow);
+}
+
+.quiz-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-body);
+  font-size: 0.98rem;
+  font-weight: 400;
+  line-height: 1.38;
+  color: var(--ink);
+}
+
+.option-label .quiz-table {
+  font-size: 0.92rem;
+}
+
+.quiz-table th,
+.quiz-table td {
+  padding: 8px 12px;
+  border: 1.5px solid var(--ink);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+.quiz-table thead th,
+.quiz-table tr:first-child th {
+  background: var(--yellow);
+  color: var(--btn-ink);
+  font-family: var(--font-title);
+  font-weight: 600;
+}
+
+.quiz-table tbody tr:nth-child(even) {
+  background: var(--surface-guide);
+}
+
+.quiz-table tbody tr:hover {
+  background: var(--surface-hover);
+}
+
+.quiz-table .quiz-media-img {
+  max-height: 140px;
+  margin: 4px auto;
+  box-shadow: 2px 2px 0 var(--shadow);
+}
+
+/* === MODAL LIGHTBOX GAMBAR === */
+.img-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+
+.img-lightbox-backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--backdrop-bg);
+  backdrop-filter: blur(2px);
+}
+
+.img-lightbox-dialog {
+  position: relative;
+  z-index: 1;
+  max-width: min(94vw, 980px);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: var(--card-bg);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 18px 24px 16px 22px / 20px 14px 22px 16px;
+  box-shadow: 7px 7px 0 var(--shadow);
+  animation: popIn 0.16s ease;
+}
+
+.img-lightbox-close {
+  align-self: flex-end;
+}
+
+.img-lightbox-frame {
+  overflow: auto;
+  max-height: calc(92vh - 110px);
+  padding: 10px;
+  background: #FFFFFF;
+  border: 2.5px solid var(--ink);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.img-lightbox-frame:focus-visible {
+  outline: 3px dashed var(--pink-dark);
+  outline-offset: 2px;
+}
+
+.img-lightbox-img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(92vh - 140px);
+  width: auto;
+  height: auto;
+  margin: 0 auto;
+}
+
+.img-lightbox-caption {
+  margin: 0;
+  text-align: center;
+  font-size: 0.95rem;
+  color: var(--muted-ink);
+}
+
+
+.sketch-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: 2px 2px 0 var(--shadow);
+}
+
+.status-warning {
+  background: var(--surface-dropzone);
+  border-color: var(--yellow);
+}

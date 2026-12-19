@@ -1,0 +1,28 @@
+# Sistem Operasi
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
+
+# Editor & IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Log & File Sementara
+*.log
+*.tmp
+*.bak
+
+# Dependensi lokal (jika nanti ditambahkan)
+node_modules/
+npm-debug.log*
+
+# Lingkungan / Rahasia
+.env
+.env.*
+
+# Arsip lokal
+*.zip
