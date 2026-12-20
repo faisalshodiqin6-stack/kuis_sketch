@@ -8,6 +8,8 @@ function switchView(viewName) {
   el.placeholderView.classList.toggle('hidden', viewName !== 'placeholder');
   el.validatorView.classList.toggle('hidden', viewName !== 'validator');
   if (el.bankView) el.bankView.classList.toggle('hidden', viewName !== 'bank');
+  if (el.authView) el.authView.classList.toggle('hidden', viewName !== 'auth');
+  if (el.adminView) el.adminView.classList.toggle('hidden', viewName !== 'admin');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 

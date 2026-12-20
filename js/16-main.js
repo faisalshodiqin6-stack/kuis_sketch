@@ -285,6 +285,16 @@ function setupEvents() {
   el.validatorDiscardBtn.addEventListener('click', discardValidatorDraft);
   el.validatorSaveStartBtn.addEventListener('click', commitValidatorDraftAndStart);
 
+  // Auth (Masuk / Daftar) & Panel Admin
+  if (el.authTabLogin) el.authTabLogin.addEventListener('click', () => setAuthTab('login'));
+  if (el.authTabRegister) el.authTabRegister.addEventListener('click', () => setAuthTab('register'));
+  if (el.authForm) el.authForm.addEventListener('submit', handleAuthFormSubmit);
+  if (el.authGoogleBtn) el.authGoogleBtn.addEventListener('click', handleGoogleLogin);
+  if (el.profileLogoutBtn) el.profileLogoutBtn.addEventListener('click', handleLogout);
+  if (el.profileOpenAdminBtn) el.profileOpenAdminBtn.addEventListener('click', () => navigateTo('admin'));
+  if (el.adminRefreshBtn) el.adminRefreshBtn.addEventListener('click', loadAdminDashboard);
+  if (el.adminSearchInput) el.adminSearchInput.addEventListener('input', renderAdminUsersList);
+
   window.addEventListener('pagehide', () => {
     if (validatorSaveTimer !== null && state.validatorDraft) {
       saveValidatorDraftNow();
@@ -303,3 +313,6 @@ setupEvents();
 hydrateSavedQuiz();
 hydrateQuizBank();
 hydrateValidatorDraft();
+if (typeof initSupabaseAuth === 'function') {
+  initSupabaseAuth();
+}

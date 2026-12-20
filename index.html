@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="./css/07-media-lightbox.css?v=6.4.18" />
   <link rel="stylesheet" href="./css/08-validator.css" />
   <link rel="stylesheet" href="./css/09-animations.css" />
-  <link rel="stylesheet" href="./css/10-handdrawn.css?v=6.4.40" />
+  <link rel="stylesheet" href="./css/10-handdrawn.css?v=6.4.43" />
 </head>
 <body>
   <!-- 1. UTILITY / STICKY NAV + TOP BAR + DROPDOWN MEGA MENU -->
@@ -134,7 +134,7 @@
           <span id="theme-toggle-label" class="theme-label">Gelap</span>
         </button>
 
-        <button class="sketch-btn btn-sky login-btn" type="button" data-route="masuk" data-nav-match="masuk">Masuk</button>
+        <button id="header-login-btn" class="sketch-btn btn-sky login-btn" type="button" data-route="masuk" data-nav-match="masuk">Masuk</button>
 
         <button id="install-btn" class="sketch-btn btn-lavender install-nav-btn hidden" type="button">
           + Instal
@@ -249,12 +249,17 @@
                 <span class="side-soon-badge">Nanti</span>
               </button>
             </li>
+            <li id="side-admin-item" class="hidden">
+              <button class="side-link" type="button" data-route="admin" data-nav-match="admin">
+                <span class="side-link-left">Panel Admin</span>
+              </button>
+            </li>
           </ul>
         </div>
       </nav>
 
       <div class="side-drawer-footer">
-        <button class="sketch-btn btn-sky btn-small" type="button" data-route="masuk">Masuk / Akun (Placeholder)</button>
+        <button id="drawer-login-btn" class="sketch-btn btn-sky btn-small" type="button" data-route="masuk">Masuk / Daftar</button>
         <button class="sketch-btn btn-paper btn-small" type="button" data-route="bantuan">Pusat Bantuan</button>
       </div>
     </aside>
@@ -583,6 +588,110 @@ Kunci: Soekarno | Ir. Soekarno | Sukarno</pre>
 
         <div id="bank-list" class="bank-list"></div>
       </section>
+
+      <!-- G. TAMPILAN MASUK / DAFTAR & PROFIL AKUN (masuk) -->
+      <section id="auth-view" class="sketch-card hidden">
+        <div class="tape-top tape-blue" aria-hidden="true"></div>
+
+        <div id="auth-form-wrap" class="auth-wrap">
+          <div class="auth-head">
+            <span class="mini-tag tag-sky">Akun Kuis Note</span>
+            <h2 class="validator-title">Masuk atau Daftar</h2>
+            <p class="validator-subtitle">Gunakan akun Google atau email untuk masuk. Mode tamu tetap bisa dipakai kapan saja.</p>
+          </div>
+
+          <button id="auth-google-btn" class="sketch-btn btn-paper auth-google-btn" type="button">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8Z"/>
+              <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5h-4v3.1A12 12 0 0 0 12 24Z"/>
+              <path fill="#FBBC05" d="M5.2 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1Z"/>
+              <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A11.5 11.5 0 0 0 12 0 12 12 0 0 0 1.2 6.6l4 3.1c.9-2.9 3.6-4.9 6.8-4.9Z"/>
+            </svg>
+            <span>Masuk dengan Google</span>
+          </button>
+
+          <div class="auth-divider"><span>atau dengan email</span></div>
+
+          <div class="auth-tabs" role="tablist">
+            <button id="auth-tab-login" class="sketch-btn btn-small btn-paper auth-tab is-active" type="button" role="tab">Masuk</button>
+            <button id="auth-tab-register" class="sketch-btn btn-small btn-paper auth-tab" type="button" role="tab">Daftar</button>
+          </div>
+
+          <div id="auth-status" class="status-box hidden" role="status" aria-live="polite"></div>
+
+          <form id="auth-form" class="auth-form" novalidate>
+            <label id="auth-name-group" class="quiz-mode-field hidden">
+              <span class="label-tiny">Nama Lengkap</span>
+              <input id="auth-name-input" type="text" class="quiz-mode-select" placeholder="Masukkan nama lengkap..." autocomplete="name" />
+            </label>
+            <label class="quiz-mode-field">
+              <span class="label-tiny">Email</span>
+              <input id="auth-email-input" type="email" class="quiz-mode-select" placeholder="nama@email.com" autocomplete="email" required />
+            </label>
+            <label class="quiz-mode-field">
+              <span class="label-tiny">Password</span>
+              <input id="auth-password-input" type="password" class="quiz-mode-select" placeholder="Minimal 6 karakter" autocomplete="current-password" required />
+            </label>
+            <label id="auth-confirm-group" class="quiz-mode-field hidden">
+              <span class="label-tiny">Konfirmasi Password</span>
+              <input id="auth-confirm-input" type="password" class="quiz-mode-select" placeholder="Ulangi password..." autocomplete="new-password" />
+            </label>
+            <button id="auth-submit-btn" class="sketch-btn btn-mint btn-lg" type="submit">Masuk</button>
+          </form>
+        </div>
+
+        <div id="auth-profile-wrap" class="auth-profile-wrap hidden">
+          <span id="profile-role-badge" class="mini-tag tag-mint">Peserta</span>
+          <h2 id="profile-name" class="validator-title">Pengguna</h2>
+          <p id="profile-email" class="validator-subtitle">-</p>
+          <div class="action-row">
+            <button id="profile-open-admin-btn" class="sketch-btn btn-yellow btn-lg hidden" type="button">★ Buka Panel Admin</button>
+            <button id="profile-logout-btn" class="sketch-btn btn-pink" type="button">Keluar</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- H. TAMPILAN PANEL ADMIN (admin) -->
+      <section id="admin-view" class="sketch-card hidden">
+        <div class="tape-top" aria-hidden="true"></div>
+
+        <div class="bank-head">
+          <div>
+            <span class="mini-tag tag-yellow">Khusus Admin</span>
+            <h2 class="validator-title">Panel Admin</h2>
+            <p class="validator-subtitle">Daftar pengguna terdaftar, statistik ringkas, dan pengaturan hak akses.</p>
+          </div>
+          <button id="admin-refresh-btn" class="sketch-btn btn-sky btn-small" type="button">↻ Muat Ulang</button>
+        </div>
+
+        <div id="admin-status" class="status-box hidden" role="status" aria-live="polite"></div>
+
+        <div class="admin-stats-grid">
+          <div class="admin-stat-card">
+            <span class="label-tiny">Total Pengguna</span>
+            <strong id="admin-stat-total" class="admin-stat-num">0</strong>
+          </div>
+          <div class="admin-stat-card">
+            <span class="label-tiny">Admin</span>
+            <strong id="admin-stat-admins" class="admin-stat-num">0</strong>
+          </div>
+          <div class="admin-stat-card">
+            <span class="label-tiny">Login Google</span>
+            <strong id="admin-stat-google" class="admin-stat-num">0</strong>
+          </div>
+          <div class="admin-stat-card">
+            <span class="label-tiny">Daftar 7 Hari</span>
+            <strong id="admin-stat-recent" class="admin-stat-num">0</strong>
+          </div>
+        </div>
+
+        <label class="quiz-mode-field" style="margin-bottom: 14px;">
+          <span class="label-tiny">Cari Pengguna</span>
+          <input id="admin-search-input" type="search" class="quiz-mode-select" placeholder="Cari nama, email, atau role..." />
+        </label>
+
+        <div id="admin-users-list" class="admin-users-list"></div>
+      </section>
     </main>
   </div>
 
@@ -669,13 +778,14 @@ Kunci: Soekarno | Ir. Soekarno | Sukarno</pre>
     </div>
   </div>
 
-  <!-- Pustaka pembaca file DOCX (versi mayor 1 di jsDelivr) -->
+  <!-- Pustaka pembaca file DOCX (versi mayor 1 di jsDelivr) & Supabase JS v2 -->
   <script defer src="https://cdn.jsdelivr.net/npm/mammoth@1/mammoth.browser.min.js"></script>
-  <script defer src="./js/01-config.js?v=6.4.22"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script defer src="./js/01-config.js?v=6.4.43"></script>
   <script defer src="./js/02-theme.js"></script>
-  <script defer src="./js/03-storage-utils.js?v=6.4.22"></script>
-  <script defer src="./js/04-state-dom.js?v=6.4.22"></script>
-  <script defer src="./js/05-navigation.js?v=6.4.41"></script>
+  <script defer src="./js/03-storage-utils.js?v=6.4.43"></script>
+  <script defer src="./js/04-state-dom.js?v=6.4.43"></script>
+  <script defer src="./js/05-navigation.js?v=6.4.43"></script>
   <script defer src="./js/06-html-sanitizer.js"></script>
   <script defer src="./js/07-html-dom-utils.js"></script>
   <script defer src="./js/08-docx-rules.js?v=6.4.10"></script>
@@ -688,6 +798,7 @@ Kunci: Soekarno | Ir. Soekarno | Sukarno</pre>
   <script defer src="./js/14-validator-ui.js?v=6.4.23"></script>
   <script defer src="./js/15-validator-draft.js"></script>
   <script defer src="./js/17-bank-soal.js?v=6.4.24"></script>
-  <script defer src="./js/16-main.js?v=6.4.41"></script>
+  <script defer src="./js/18-auth-admin.js?v=6.4.43"></script>
+  <script defer src="./js/16-main.js?v=6.4.43"></script>
 </body>
 </html>

@@ -39,6 +39,16 @@ function navigateTo(route, options = {}) {
   } else if (targetRoute === 'bank-soal') {
     if (typeof renderBankView === 'function') renderBankView();
     switchView('bank');
+  } else if (targetRoute === 'masuk') {
+    if (typeof renderAuthView === 'function') renderAuthView();
+    switchView('auth');
+  } else if (targetRoute === 'admin') {
+    if (typeof isUserAdmin === 'function' && !isUserAdmin()) {
+      navigateTo('masuk');
+      return;
+    }
+    if (typeof loadAdminDashboard === 'function') loadAdminDashboard();
+    switchView('admin');
   } else if (targetRoute === 'alat-validator') {
     renderValidatorView();
     switchView('validator');

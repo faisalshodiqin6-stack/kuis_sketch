@@ -2,6 +2,8 @@
    KONFIGURASI UTAMA (Silakan ubah sesuai kebutuhan)
    ========================================================= */
 const CONFIG = {
+  SUPABASE_URL: 'https://ohiwkpdhsjufecrrwldc.supabase.co',
+  SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_tke-2k1Cq7OEarhv-XQGxg_7wRW7YdN',
   STORAGE_KEY: 'kuis_sketch_data_v1',
   THEME_STORAGE_KEY: 'kuis_sketch_theme_v1',
   IDB_NAME: 'kuis_sketch_db_v1',
@@ -250,12 +252,21 @@ const ROUTE_META = {
     ]
   },
   masuk: {
-    title: 'Masuk / Akun',
-    pattern: 'Utility / Sticky Nav',
-    desc: 'Slot halaman masuk atau profil pengguna jika nanti aplikasi terhubung ke backend/cloud.',
+    title: 'Masuk / Daftar',
+    pattern: 'Akun Pengguna',
+    desc: 'Masuk dengan Google atau Email untuk mengelola profil dan akses khusus.',
     breadcrumbs: [
       { label: 'Beranda', route: 'home' },
-      { label: 'Masuk', route: 'masuk' }
+      { label: 'Masuk / Daftar', route: 'masuk' }
+    ]
+  },
+  admin: {
+    title: 'Panel Admin',
+    pattern: 'Khusus Admin',
+    desc: 'Kelola daftar pengguna terdaftar, statistik, dan hak akses admin.',
+    breadcrumbs: [
+      { label: 'Beranda', route: 'home' },
+      { label: 'Panel Admin', route: 'admin' }
     ]
   },
   pengaturan: {

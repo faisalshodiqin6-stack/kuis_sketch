@@ -1161,3 +1161,128 @@ body {
     padding-right: 4px;
   }
 }
+
+/* =========================================================
+   MASUK / DAFTAR & PANEL ADMIN — v6.4.43
+   ========================================================= */
+.side-link[data-route="admin"] { --tab-color: #FFE047; --tab-symbol: "★"; }
+
+.auth-wrap {
+  max-width: 440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auth-head {
+  text-align: center;
+}
+
+.auth-google-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  background: #FFFFFF !important;
+  color: #1F2233 !important;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+  color: var(--muted-ink);
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  border-top: 2px dashed var(--dot-color);
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.auth-tab.is-active {
+  background: var(--yellow) !important;
+  color: #1F2233 !important;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-profile-wrap {
+  text-align: center;
+  padding: 12px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin: 14px 0 18px;
+}
+
+.admin-stat-card {
+  padding: 12px 14px;
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 14px 8px 16px 10px / 10px 14px 8px 16px;
+  box-shadow: 3px 3px 0 var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.admin-stat-num {
+  font-family: var(--font-title);
+  font-size: 1.8rem;
+  line-height: 1.1;
+}
+
+.admin-users-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-user-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 14px 8px 16px 10px / 10px 14px 8px 16px;
+  box-shadow: 3px 3px 0 var(--shadow);
+}
+
+.admin-user-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-user-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kuis-sketch-v6-4-42-modular';
+const CACHE_NAME = 'kuis-sketch-v6-4-43-modular';
 const APP_SHELL = [
   './',
   './index.html',
@@ -33,6 +33,7 @@ const APP_SHELL = [
   './js/14-validator-ui.js',
   './js/15-validator-draft.js',
   './js/17-bank-soal.js',
+  './js/18-auth-admin.js',
   './js/16-main.js'
 ];
 const OPTIONAL_PRECACHE = [
@@ -72,6 +73,7 @@ self.addEventListener('fetch', (event) => {
   const reqUrl = new URL(request.url);
   if (reqUrl.protocol !== 'http:' && reqUrl.protocol !== 'https:') return;
   if (reqUrl.origin === self.location.origin && reqUrl.pathname.startsWith('/api/')) return;
+  if (reqUrl.hostname.endsWith('.supabase.co')) return;
 
   // HTML, JS, dan CSS milik aplikasi: utamakan jaringan agar pembaruan kode langsung aktif,
   // fallback ke cache saat offline.
