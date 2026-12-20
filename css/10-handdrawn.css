@@ -37,8 +37,24 @@ body {
 }
 
 .brand-dot {
-  border-radius: 58% 42% 52% 48% / 44% 55% 45% 56% !important;
-  transform: rotate(-5deg);
+  width: 36px !important;
+  height: 36px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transform: rotate(-4deg);
+}
+
+.brand-dot svg {
+  width: 36px;
+  height: 36px;
+  display: block;
+  filter: drop-shadow(2px 2px 0 var(--shadow));
 }
 
 .nav-pill-btn,
