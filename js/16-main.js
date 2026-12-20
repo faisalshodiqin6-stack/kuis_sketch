@@ -51,10 +51,12 @@ function setupEvents() {
     setDrawerOpen(willOpen);
   });
 
-  el.bottomMenuBtn.addEventListener('click', () => {
-    const willOpen = !el.sideNav.classList.contains('is-open');
-    setDrawerOpen(willOpen);
-  });
+  if (el.bottomMenuBtn) {
+    el.bottomMenuBtn.addEventListener('click', () => {
+      const willOpen = !el.sideNav.classList.contains('is-open');
+      setDrawerOpen(willOpen);
+    });
+  }
 
   el.sideNavCloseBtn.addEventListener('click', () => setDrawerOpen(false));
   el.drawerBackdrop.addEventListener('click', () => setDrawerOpen(false));

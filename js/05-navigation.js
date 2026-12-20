@@ -132,5 +132,5 @@ function setDrawerOpen(isOpen) {
   el.drawerBackdrop.classList.toggle('hidden', !isOpen);
   document.body.classList.toggle('drawer-open', isOpen);
   el.menuToggleBtn.setAttribute('aria-expanded', String(isOpen));
-  el.bottomMenuBtn.setAttribute('aria-expanded', String(isOpen));
+  if (el.bottomMenuBtn) el.bottomMenuBtn.setAttribute('aria-expanded', String(isOpen));
 }
