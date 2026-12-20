@@ -576,3 +576,113 @@ body {
 .launch-modal-dialog.sketch-card::after {
   display: none;
 }
+
+/* =========================================================
+   MENU SAMPING GAYA PEMBATAS BUKU CATATAN (INDEX TABS) — v6.4.31
+   Setiap item berbentuk tab pembatas buku dengan ujung pita/bulat
+   dan simbol di ujung kanan seperti sticky tab binder.
+   ========================================================= */
+.side-nav {
+  background: transparent;
+  border-right: none;
+  padding-right: 12px;
+}
+
+.side-group-label {
+  display: inline-block;
+  padding: 2px 10px;
+  background: var(--yellow);
+  color: #1F2233;
+  border: 2px solid var(--ink);
+  border-radius: 6px 12px 10px 6px / 8px 6px 12px 6px;
+  transform: rotate(-1.2deg);
+  box-shadow: 2px 2px 0 var(--shadow);
+  margin-bottom: 10px;
+}
+
+.side-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.side-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 38px 10px 14px !important;
+  background: var(--paper);
+  border: 2.5px solid var(--ink) !important;
+  border-left: 7px solid var(--tab-color, var(--yellow)) !important;
+  border-radius: 6px 18px 18px 6px / 6px 14px 14px 6px !important;
+  box-shadow: 3px 3px 0 var(--shadow);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.15s ease;
+  overflow: visible;
+}
+
+/* Simbol pembatas di ujung kanan tab */
+.side-link::after {
+  content: var(--tab-symbol, "◆");
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+  line-height: 1;
+  color: #1F2233;
+  background: var(--tab-color, var(--yellow));
+  border: 2px solid var(--ink);
+  border-radius: 50% 44% 52% 46% / 46% 54% 44% 52%;
+  box-shadow: 1.5px 1.5px 0 var(--shadow);
+  pointer-events: none;
+}
+
+.side-link:hover {
+  transform: translateX(5px) rotate(-0.4deg);
+  box-shadow: 5px 4px 0 var(--shadow);
+}
+
+/* Tab aktif menjorok lebih keluar dengan sapuan warna spidol */
+.side-link.is-active {
+  transform: translateX(8px) rotate(-0.6deg);
+  background: var(--tab-color, var(--yellow)) !important;
+  color: #1F2233 !important;
+  box-shadow: 5px 5px 0 var(--shadow);
+}
+
+.side-link.is-active::after {
+  background: #FFFCF0;
+}
+
+.side-link.is-active .side-soon-badge {
+  background: #FFFCF0;
+  color: #1F2233;
+}
+
+/* Warna spidol & simbol khas untuk setiap pembatas menu */
+.side-link[data-route="home"] { --tab-color: #FFE047; --tab-symbol: "⌂"; }
+.side-link[data-route="quiz"] { --tab-color: #1FE3A3; --tab-symbol: "▶"; }
+.side-link[data-route="bank-soal"] { --tab-color: #5EC2FF; --tab-symbol: "▤"; }
+.side-link[data-route="riwayat"] { --tab-color: #D39BFF; --tab-symbol: "◔"; }
+.side-link[data-route="peringkat"] { --tab-color: #FFAA4C; --tab-symbol: "★"; }
+.side-link[data-route="katalog-semua"] { --tab-color: #5BE7F5; --tab-symbol: "⊞"; }
+.side-link[data-route="mode-ujian"] { --tab-color: #FF6FA3; --tab-symbol: "⏱"; }
+.side-link[data-route="alat-template"] { --tab-color: #FFE047; --tab-symbol: "◫"; }
+.side-link[data-route="alat-validator"] { --tab-color: #1FE3A3; --tab-symbol: "✓"; }
+.side-link[data-route="panduan"] { --tab-color: #5EC2FF; --tab-symbol: "?"; }
+.side-link[data-route="pengaturan"] { --tab-color: #D39BFF; --tab-symbol: "⚙"; }
+
+/* Pada drawer mobile tetap rapi dengan latar kertas agar mudah dibaca */
+@media (max-width: 959px) {
+  .side-nav {
+    background: var(--paper);
+    border-right: 3px solid var(--ink);
+    padding-right: 18px;
+  }
+}
