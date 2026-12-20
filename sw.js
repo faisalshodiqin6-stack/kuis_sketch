@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kuis-sketch-v6-4-23-modular';
+const CACHE_NAME = 'kuis-sketch-v6-4-24-modular';
 const APP_SHELL = [
   './',
   './index.html',
@@ -31,8 +31,8 @@ const APP_SHELL = [
   './js/13-validator-core.js',
   './js/14-validator-ui.js',
   './js/15-validator-draft.js',
-  './js/16-main.js',
-  './js/17-bank-soal.js'
+  './js/17-bank-soal.js',
+  './js/16-main.js'
 ];
 const OPTIONAL_PRECACHE = [
   'https://cdn.jsdelivr.net/npm/mammoth@1/mammoth.browser.min.js'
