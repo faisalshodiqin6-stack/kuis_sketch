@@ -74,7 +74,6 @@ const el = {
   validatorEmptyFilter: document.getElementById('validator-empty-filter'),
   validatorSaveHint: document.getElementById('validator-save-hint'),
   validatorHomeBtn: document.getElementById('validator-home-btn'),
-  validatorOcrMathBtn: document.getElementById('validator-ocr-math-btn'),
   validatorDownloadDocxBtn: document.getElementById('validator-download-docx-btn'),
   validatorDiscardBtn: document.getElementById('validator-discard-btn'),
   validatorSaveStartBtn: document.getElementById('validator-save-start-btn'),

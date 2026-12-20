@@ -268,3 +268,24 @@
   background: var(--surface-dropzone);
   border-color: var(--yellow);
 }
+
+/* Rumus / lambang inline hasil potongan PDF agar menyatu rapi di dalam kalimat & opsi */
+.question-text img.quiz-media-img[alt="Rumus"],
+.option-text img.quiz-media-img[alt^="Opsi "],
+.validator-preview-text img.quiz-media-img[alt="Rumus"],
+.validator-preview-opt img.quiz-media-img[alt^="Opsi "] {
+  display: inline-block;
+  vertical-align: middle;
+  margin: 0 4px;
+  padding: 2px 6px;
+  max-height: 2.9em;
+  width: auto;
+  background: #FFFFFF;
+  border-radius: 6px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
+}
+
+.option-text img.quiz-media-img[alt^="Opsi "],
+.validator-preview-opt img.quiz-media-img[alt^="Opsi "] {
+  max-height: 3.4em;
+}

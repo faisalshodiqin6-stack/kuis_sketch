@@ -110,7 +110,12 @@ function cropCanvasBandToJpeg(srcCanvas, yTopPx, yBottomPx, xLeftPx = 0, xRightP
   outCtx.fillRect(0, 0, outW, outH);
   outCtx.drawImage(srcCanvas, sx + tx, sy + ty, tw, th, 0, 0, outW, outH);
 
-  const quality = (typeof CONFIG !== 'undefined' && CONFIG.IMAGE_JPEG_QUALITY) ? CONFIG.IMAGE_JPEG_QUALITY : 0.78;
+  // Gunakan PNG lossless untuk potongan rumus kecil agar pecahan, akar & lambang Yunani tajam tanpa blur JPEG
+  const isSmallFormula = Boolean(opts.preferPng) || (tw <= 560 && th <= 200);
+  if (isSmallFormula) {
+    return outCanvas.toDataURL('image/png');
+  }
+  const quality = (typeof CONFIG !== 'undefined' && CONFIG.IMAGE_JPEG_QUALITY) ? Math.max(0.86, CONFIG.IMAGE_JPEG_QUALITY) : 0.88;
   return outCanvas.toDataURL('image/jpeg', quality);
 }
 
@@ -186,7 +191,7 @@ async function extractHtmlFromPdf(file) {
   const arrayBuffer = await file.arrayBuffer();
   const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
   const htmlBlocks = [];
-  const renderScale = 1.6;
+  const renderScale = 2.2;
   const expectedOptLetters = ['A', 'B', 'C', 'D', 'E'];
   let inOptionBlock = false;
   let nextExpectedOptIdx = 0;
@@ -252,9 +257,64 @@ async function extractHtmlFromPdf(file) {
         topPx: l.topPx,
         botPx: l.botPx,
         minX: l.minX,
-        maxX: l.maxX
+        maxX: l.maxX,
+        items: l.items
       };
     }).filter((l) => l.text);
+
+    // Sisipkan potongan gambar lambang/rumus TEPAT di celah horizontal tempat rumus berada dalam kalimat
+    function buildInlineLineHtml(lineObj, prevLineObj, nextLineObj) {
+      const items = Array.isArray(lineObj.items) ? lineObj.items : [];
+      if (items.length < 2) {
+        return { html: escapeHtmlText(stripPdfPtsSuffix(lineObj.text)), inlineCropCount: 0 };
+      }
+
+      const safeTop = prevLineObj
+        ? Math.max(prevLineObj.botPx + 3, lineObj.topPx - 14 * renderScale)
+        : Math.max(0, lineObj.topPx - 14 * renderScale);
+      const safeBot = nextLineObj
+        ? Math.min(nextLineObj.topPx - 3, lineObj.botPx + 14 * renderScale)
+        : Math.min(pageCanvas.height, lineObj.botPx + 14 * renderScale);
+
+      let outHtml = '';
+      let inlineCropCount = 0;
+      const gapThreshold = 10 * renderScale;
+
+      for (let k = 0; k < items.length; k += 1) {
+        const cur = items[k];
+        if (k > 0) {
+          const prev = items[k - 1];
+          const gap = cur.x - prev.rightX;
+          if (gap >= gapThreshold && safeBot - safeTop >= 14) {
+            const gx1 = prev.rightX + 2;
+            const gx2 = cur.x - 2;
+            if (gx2 - gx1 >= 10 && hasNonWhiteInkInBand(pageCanvas, safeTop, safeBot, gx1, gx2)) {
+              const cropUrl = cropCanvasBandToJpeg(pageCanvas, safeTop, safeBot, gx1, gx2, {
+                padX: 0,
+                padY: 0,
+                trimPad: 3,
+                preferPng: true
+              });
+              if (cropUrl) {
+                outHtml += ` <img src="${cropUrl}" alt="Rumus" /> `;
+                inlineCropCount += 1;
+              } else {
+                outHtml += ' ';
+              }
+            } else {
+              outHtml += ' ';
+            }
+          } else if (gap > 2 && !outHtml.endsWith(' ') && !cur.str.startsWith(' ')) {
+            outHtml += ' ';
+          }
+        }
+        outHtml += escapeHtmlText(cur.str);
+      }
+
+      // Bersihkan trailing PTS: 1 bila ada
+      outHtml = outHtml.replace(/\s+\bPTS\s*[:=]\s*\d+(?:[.,]\d+)?\s*$/i, '').trim();
+      return { html: outHtml, inlineCropCount };
+    }
 
     for (let i = 0; i < lines.length; i += 1) {
       const line = lines[i];
@@ -274,17 +334,21 @@ async function extractHtmlFromPdf(file) {
       if (/^\d{1,3}\s*[.)]\s+/.test(cleanNoPts) && !/^[A-E]/.test(cleanNoPts)) {
         inOptionBlock = false;
         nextExpectedOptIdx = 0;
-        const missingMath = lineLooksLikeMissingMath(cleanNoPts);
-        if (missingMath) {
-          const cropEndY = nextLine ? Math.min(nextLine.topPx - 2, line.botPx + 42) : line.botPx + 42;
-          const cropUrl = cropCanvasBandToJpeg(pageCanvas, line.topPx - 14, cropEndY, 0, pageCanvas.width);
-          htmlBlocks.push(`<p>${escapeHtmlText(cleanNoPts)}</p>`);
+        const inlineRes = buildInlineLineHtml(line, prevLine, nextLine);
+        htmlBlocks.push(`<p>${inlineRes.html}</p>`);
+        // Fallback hanya jika tidak ada celah inline yang berhasil dipotong tetapi baris terdeteksi kehilangan rumus
+        if (inlineRes.inlineCropCount === 0 && lineLooksLikeMissingMath(cleanNoPts)) {
+          const cropEndY = nextLine ? Math.min(nextLine.topPx - 2, line.botPx + 36 * renderScale) : line.botPx + 36 * renderScale;
+          const cropUrl = cropCanvasBandToJpeg(pageCanvas, line.topPx - 12 * renderScale, cropEndY, 0, pageCanvas.width, {
+            padX: 2,
+            padY: 2,
+            trimPad: 4,
+            preferPng: true
+          });
           if (cropUrl) htmlBlocks.push(`<p><img src="${cropUrl}" alt="Persamaan soal" /></p>`);
-        } else {
-          htmlBlocks.push(`<p>${escapeHtmlText(cleanNoPts)}</p>`);
         }
         // Cek apakah tepat di bawah baris soal terdapat gambar diagram/segitiga
-        if (nextLine && nextLine.topPx - line.botPx > 55) {
+        if (nextLine && nextLine.topPx - line.botPx > 50 * (renderScale / 1.6)) {
           if (hasNonWhiteInkInBand(pageCanvas, line.botPx + 8, nextLine.topPx - 6, 0, pageCanvas.width)) {
             const figUrl = cropCanvasBandToJpeg(pageCanvas, line.botPx + 4, nextLine.topPx - 4, 0, pageCanvas.width);
             if (figUrl) htmlBlocks.push(`<p><img src="${figUrl}" alt="Gambar soal" /></p>`);
@@ -313,16 +377,17 @@ async function extractHtmlFromPdf(file) {
           // Potong area ketat di sebelah kanan huruf opsi hingga tepat di atas baris opsi berikutnya
           // agar tidak ikut memotong huruf opsi atau pecahan dari baris di atasnya.
           const isPrevAnotherOpt = prevLine && parsePdfBareOptionLine(stripPdfPtsSuffix(prevLine.text)) !== null;
-          const safeTopFloor = prevLine ? prevLine.botPx + (isPrevAnotherOpt ? 18 : 6) : 0;
+          const safeTopFloor = prevLine ? prevLine.botPx + (isPrevAnotherOpt ? 18 * (renderScale / 1.6) : 6) : 0;
           const cropTop = Math.max(safeTopFloor, line.topPx - 2);
           const cropBot = nextLine
-            ? Math.max(cropTop + 18, nextLine.topPx - 2)
-            : Math.min(pageCanvas.height, line.botPx + 56);
-          const optXStart = Math.min(pageCanvas.width - 20, line.maxX + 8);
+            ? Math.max(cropTop + 20, nextLine.topPx - 2)
+            : Math.min(pageCanvas.height, line.botPx + 56 * (renderScale / 1.6));
+          const optXStart = Math.min(pageCanvas.width - 20, line.maxX + 8 * (renderScale / 1.6));
           const imgUrl = cropCanvasBandToJpeg(pageCanvas, cropTop, cropBot, optXStart, pageCanvas.width, {
             padX: 0,
             padY: 0,
-            trimPad: 4
+            trimPad: 3,
+            preferPng: true
           });
           if (imgUrl) {
             htmlBlocks.push(`<p>${opt.letter}. <img src="${imgUrl}" alt="Opsi ${opt.letter}" /></p>`);
@@ -338,15 +403,20 @@ async function extractHtmlFromPdf(file) {
         continue;
       }
 
-      // Baris teks biasa (lanjutan soal) + cek apakah ada diagram di bawahnya
-      const missingMath = lineLooksLikeMissingMath(cleanNoPts);
-      htmlBlocks.push(`<p>${escapeHtmlText(cleanNoPts)}</p>`);
-      if (missingMath) {
-        const cropEndY = nextLine ? Math.min(nextLine.topPx - 2, line.botPx + 36) : line.botPx + 36;
-        const cropUrl = cropCanvasBandToJpeg(pageCanvas, line.topPx - 12, cropEndY, 0, pageCanvas.width);
+      // Baris teks biasa (lanjutan soal) + sisipkan lambang inline bila ada + cek diagram di bawahnya
+      const inlineRes = buildInlineLineHtml(line, prevLine, nextLine);
+      htmlBlocks.push(`<p>${inlineRes.html}</p>`);
+      if (inlineRes.inlineCropCount === 0 && lineLooksLikeMissingMath(cleanNoPts)) {
+        const cropEndY = nextLine ? Math.min(nextLine.topPx - 2, line.botPx + 30 * renderScale) : line.botPx + 30 * renderScale;
+        const cropUrl = cropCanvasBandToJpeg(pageCanvas, line.topPx - 10 * renderScale, cropEndY, 0, pageCanvas.width, {
+          padX: 2,
+          padY: 2,
+          trimPad: 4,
+          preferPng: true
+        });
         if (cropUrl) htmlBlocks.push(`<p><img src="${cropUrl}" alt="Persamaan soal" /></p>`);
       }
-      if (nextLine && nextLine.topPx - line.botPx > 55) {
+      if (nextLine && nextLine.topPx - line.botPx > 50 * (renderScale / 1.6)) {
         if (hasNonWhiteInkInBand(pageCanvas, line.botPx + 8, nextLine.topPx - 6, 0, pageCanvas.width)) {
           const figUrl = cropCanvasBandToJpeg(pageCanvas, line.botPx + 4, nextLine.topPx - 4, 0, pageCanvas.width);
           if (figUrl) htmlBlocks.push(`<p><img src="${figUrl}" alt="Gambar soal" /></p>`);
@@ -735,204 +805,6 @@ function downloadValidatorDraftAsDocx() {
   const safeName = title.toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '') || 'kuis-sketch';
   downloadBlob(blob, `${safeName}.docx`);
   showValidatorStatus(`File "${safeName}.docx" berhasil dibuat dan diunduh.`, 'success');
-}
-
-/* ---------- Pindai Gambar Rumus → Teks Lambang via Vercel AI Vision ---------- */
-
-async function ocrMathImageViaApi(dataUrl) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 30000);
-  let res;
-  try {
-    res = await fetch('/api/ocr-math', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ imageDataUrl: dataUrl }),
-      signal: controller.signal
-    });
-  } catch (err) {
-    if (err && err.name === 'AbortError') {
-      const timeoutErr = new Error('Waktu tunggu pemindaian habis (timeout 30 detik).');
-      timeoutErr.status = 504;
-      throw timeoutErr;
-    }
-    throw err;
-  } finally {
-    clearTimeout(timer);
-  }
-  let payload = null;
-  try {
-    payload = await res.json();
-  } catch {
-    payload = null;
-  }
-  if (!res.ok) {
-    const errMsg = (payload && payload.error) || `Endpoint /api/ocr-math merespons status ${res.status}.`;
-    const err = new Error(errMsg);
-    err.status = res.status;
-    throw err;
-  }
-  return payload || { isDiagram: true, text: '' };
-}
-
-function collectDataImagesFromHtml(html) {
-  const doc = parseHtmlToDoc(html || '');
-  return Array.from(doc.body.querySelectorAll('img'))
-    .map((img) => img.getAttribute('src') || '')
-    .filter((src) => /^data:image\/(?:jpeg|jpg|png|webp);base64,/i.test(src));
-}
-
-function replaceImageSrcWithTextInHtml(html, targetSrc, text) {
-  const doc = parseHtmlToDoc(html || '');
-  let replaced = false;
-  doc.body.querySelectorAll('img').forEach((img) => {
-    if (!replaced && img.getAttribute('src') === targetSrc) {
-      const textNode = doc.createTextNode(` ${text} `);
-      img.replaceWith(textNode);
-      replaced = true;
-    }
-  });
-  return sanitizeHtml(serializeFragmentToHtml(doc.body));
-}
-
-async function scanDraftMathImagesWithAI() {
-  if (!state.validatorDraft || !Array.isArray(state.validatorDraft.items) || state.validatorDraft.items.length === 0) {
-    showValidatorStatus('Belum ada soal di pratinjau untuk dipindai rumusnya.', 'error');
-    return;
-  }
-
-  // Kumpulkan semua tugas gambar dari teks soal & opsi
-  const tasks = [];
-  state.validatorDraft.items.forEach((item, itemIdx) => {
-    collectDataImagesFromHtml(item.questionHtml).forEach((src) => {
-      tasks.push({ itemIdx, field: 'question', optIdx: -1, src });
-    });
-    if (Array.isArray(item.optionsHtml)) {
-      item.optionsHtml.forEach((optHtml, optIdx) => {
-        collectDataImagesFromHtml(optHtml).forEach((src) => {
-          tasks.push({ itemIdx, field: 'option', optIdx, src });
-        });
-      });
-    }
-  });
-
-  if (tasks.length === 0) {
-    showValidatorStatus('Tidak ada gambar rumus yang perlu dipindai di draf ini.', 'warning');
-    return;
-  }
-
-  const btn = el.validatorOcrMathBtn;
-  if (btn) {
-    btn.disabled = true;
-    btn.dataset.origLabel = btn.textContent;
-    btn.textContent = 'Memindai...';
-  }
-
-  let done = 0;
-  let converted = 0;
-  let diagrams = 0;
-  let failed = 0;
-  let fatalErrorMsg = '';
-  let aborted = false;
-  const CONCURRENCY = 4;
-
-  try {
-    let cursor = 0;
-    async function worker() {
-      while (!aborted && cursor < tasks.length) {
-        const myIdx = cursor;
-        cursor += 1;
-        const task = tasks[myIdx];
-        try {
-          const result = await ocrMathImageViaApi(task.src);
-          if (result && !result.isDiagram && result.text) {
-            const item = state.validatorDraft.items[task.itemIdx];
-            if (item) {
-              if (task.field === 'question') {
-                item.questionHtml = replaceImageSrcWithTextInHtml(item.questionHtml, task.src, result.text);
-                item.question = htmlToPlainText(item.questionHtml);
-              } else if (task.field === 'option' && task.optIdx >= 0) {
-                item.optionsHtml[task.optIdx] = replaceImageSrcWithTextInHtml(item.optionsHtml[task.optIdx], task.src, result.text);
-                item.options[task.optIdx] = htmlToPlainText(item.optionsHtml[task.optIdx]);
-              }
-              converted += 1;
-            }
-          } else {
-            diagrams += 1;
-          }
-        } catch (err) {
-          // Jangan batalkan seluruh batch jika hanya 503/504 sementara — coba ulang 1 kali setelah jeda singkat
-          if (err && (err.status === 503 || err.status === 504)) {
-            try {
-              await new Promise((r) => setTimeout(r, 1200));
-              const retryResult = await ocrMathImageViaApi(task.src);
-              if (retryResult && !retryResult.isDiagram && retryResult.text) {
-                const item = state.validatorDraft.items[task.itemIdx];
-                if (item) {
-                  if (task.field === 'question') {
-                    item.questionHtml = replaceImageSrcWithTextInHtml(item.questionHtml, task.src, retryResult.text);
-                    item.question = htmlToPlainText(item.questionHtml);
-                  } else if (task.field === 'option' && task.optIdx >= 0) {
-                    item.optionsHtml[task.optIdx] = replaceImageSrcWithTextInHtml(item.optionsHtml[task.optIdx], task.src, retryResult.text);
-                    item.options[task.optIdx] = htmlToPlainText(item.optionsHtml[task.optIdx]);
-                  }
-                  converted += 1;
-                }
-              } else {
-                diagrams += 1;
-              }
-              continue;
-            } catch (retryErr) {
-              err = retryErr;
-            }
-          }
-          failed += 1;
-          if (err && [400, 401, 403, 404, 429, 502].includes(err.status)) {
-            aborted = true;
-            fatalErrorMsg = err.status === 404
-              ? 'Fitur Pindai Rumus (AI) membutuhkan endpoint /api/ocr-math di Vercel (tidak tersedia di server statis lokal python -m http.server).'
-              : err.message;
-            break;
-          }
-          if (!fatalErrorMsg && err && err.message) {
-            fatalErrorMsg = err.message;
-          }
-        } finally {
-          done += 1;
-          if (!aborted) {
-            showValidatorStatus(`Memindai rumus dengan AI (${done} / ${tasks.length})...`, 'success');
-          }
-        }
-      }
-    }
-
-    showValidatorStatus(`Memindai rumus dengan AI (0 / ${tasks.length})...`, 'success');
-    const workers = [];
-    for (let w = 0; w < Math.min(CONCURRENCY, tasks.length); w += 1) {
-      workers.push(worker());
-    }
-    await Promise.all(workers);
-
-    if (converted > 0) {
-      state.hasUserMutatedDraft = true;
-      saveValidatorDraftNow();
-      renderValidatorView();
-    }
-
-    if (fatalErrorMsg) {
-      showValidatorStatus(fatalErrorMsg, 'error');
-    } else {
-      const parts = [`${converted} rumus diubah ke teks`];
-      if (diagrams > 0) parts.push(`${diagrams} gambar/diagram dipertahankan`);
-      if (failed > 0) parts.push(`${failed} gagal dipindai`);
-      showValidatorStatus(`Selesai memindai: ${parts.join(' • ')}.`, failed > 0 ? 'warning' : 'success');
-    }
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = btn.dataset.origLabel || '✨ Pindai Rumus (AI)';
-    }
-  }
 }
 
 /* ---------- Router Konversi Otomatis untuk File Non-DOCX ---------- */
