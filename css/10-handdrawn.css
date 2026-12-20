@@ -279,3 +279,136 @@ select,
 .quiz-media-img {
   filter: none !important;
 }
+
+/* =========================================================
+   WARNA SPIDOL / MARKER PEN (STABILO) — v6.4.26
+   Warna lebih hangat, cerah & sedikit transparan seperti
+   goresan spidol/stabilo asli di atas kertas buku sketsa.
+   ========================================================= */
+:root {
+  --yellow: #FFE047;
+  --mint: #1FE3A3;
+  --mint-stripe: #5BF0BF;
+  --mint-soft: #B9F7DF;
+  --mint-dark: #008A5E;
+  --pink: #FF6FA3;
+  --pink-soft: #FFD0E1;
+  --pink-dark: #C81D5A;
+  --sky: #5BE7F5;
+  --blue: #5EC2FF;
+  --lavender: #D39BFF;
+  --orange: #FFAA4C;
+  --ink: #1F2233;
+  --btn-ink: #1F2233;
+  --shadow: #1F2233;
+}
+
+:root[data-theme="dark"] {
+  --yellow: #FFE047;
+  --mint: #24E8A8;
+  --mint-stripe: #62F2C2;
+  --mint-soft: #114738;
+  --mint-dark: #54F2BE;
+  --pink: #FF77AA;
+  --pink-soft: #4B1D33;
+  --pink-dark: #FF87B4;
+  --sky: #5BE7F5;
+  --blue: #61C4FF;
+  --lavender: #D8A4FF;
+  --orange: #FFAE52;
+}
+
+/* Efek sapuan spidol tidak merata pada tombol & badge warna */
+.sketch-btn.btn-yellow,
+.tag-yellow,
+.flag-btn.is-flagged,
+.nav-num-btn.is-flagged {
+  background: linear-gradient(104deg, rgba(255, 224, 71, 0.96) 0%, #FFE866 48%, rgba(255, 208, 43, 0.92) 100%) !important;
+}
+
+.sketch-btn.btn-mint,
+.tag-mint {
+  background: linear-gradient(102deg, rgba(31, 227, 163, 0.95) 0%, #4EF0B9 52%, rgba(22, 204, 144, 0.92) 100%);
+}
+
+.sketch-btn.btn-pink,
+.tag-pink {
+  background: linear-gradient(103deg, rgba(255, 111, 163, 0.95) 0%, #FF8CB7 50%, rgba(255, 92, 151, 0.92) 100%);
+}
+
+.sketch-btn.btn-sky,
+.tag-sky {
+  background: linear-gradient(104deg, rgba(94, 194, 255, 0.95) 0%, #7DD1FF 50%, rgba(77, 179, 245, 0.92) 100%);
+}
+
+.sketch-btn.btn-lavender,
+.tag-lavender {
+  background: linear-gradient(103deg, rgba(211, 155, 255, 0.95) 0%, #E0B8FF 52%, rgba(196, 132, 250, 0.92) 100%);
+}
+
+/* Stabilo highlight lembut di judul & lencana */
+.app-title .highlight {
+  background: linear-gradient(101deg, rgba(255, 224, 71, 0.15) 0%, #FFE047 6%, #FFEB70 93%, rgba(255, 208, 43, 0.45) 100%);
+  color: #1F2233;
+}
+
+.doodle-badge {
+  background: linear-gradient(102deg, #5BE7F5 0%, #86EEFA 55%, #4CCCE0 100%);
+  color: #1F2233;
+}
+
+/* Sapuan spidol pada opsi yang benar, salah, atau terpilih */
+.option-btn.option-selected {
+  background: linear-gradient(102deg, #5EC2FF 0%, #85D2FF 55%, #4CB5F5 100%) !important;
+  color: #1F2233 !important;
+}
+
+.option-btn.option-correct {
+  background: linear-gradient(103deg, var(--mint-soft) 0%, rgba(31, 227, 163, 0.34) 100%) !important;
+}
+
+.option-btn.option-wrong {
+  background: linear-gradient(103deg, var(--pink-soft) 0%, rgba(255, 111, 163, 0.30) 100%) !important;
+}
+
+/* Selotip / washi tape spidol pastel di atas kartu */
+.tape-top {
+  background: repeating-linear-gradient(
+    -35deg,
+    rgba(255, 224, 71, 0.78),
+    rgba(255, 224, 71, 0.78) 10px,
+    rgba(255, 236, 128, 0.85) 10px,
+    rgba(255, 236, 128, 0.85) 16px
+  );
+  border: 2px dashed rgba(31, 34, 51, 0.45);
+}
+
+.tape-top.tape-pink {
+  background: repeating-linear-gradient(
+    -35deg,
+    rgba(255, 111, 163, 0.72),
+    rgba(255, 111, 163, 0.72) 10px,
+    rgba(255, 163, 198, 0.82) 10px,
+    rgba(255, 163, 198, 0.82) 16px
+  );
+}
+
+.tape-top.tape-mint {
+  background: repeating-linear-gradient(
+    -35deg,
+    rgba(31, 227, 163, 0.72),
+    rgba(31, 227, 163, 0.72) 10px,
+    rgba(110, 245, 200, 0.82) 10px,
+    rgba(110, 245, 200, 0.82) 16px
+  );
+}
+
+.tape-top.tape-blue {
+  background: repeating-linear-gradient(
+    -35deg,
+    rgba(94, 194, 255, 0.75),
+    rgba(94, 194, 255, 0.75) 10px,
+    rgba(153, 217, 255, 0.85) 10px,
+    rgba(153, 217, 255, 0.85) 16px
+  );
+}
