@@ -1,0 +1,281 @@
+/* =========================================================
+   GAYA HAND-DRAWN / INK WIREFRAME SKETCH (v6.4.25)
+   Meniru tampilan coretan pena fineliner, arsiran diagonal,
+   garis ganda organik, dan kertas kotak-kotak buku sketsa.
+   ========================================================= */
+
+/* Pola kertas buku sketsa (grid halus + titik lembut) */
+body {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(to right, rgba(43, 45, 66, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(43, 45, 66, 0.055) 1px, transparent 1px),
+    radial-gradient(var(--dot-color) 1.1px, transparent 1.1px);
+  background-size: 28px 28px, 28px 28px, 28px 28px;
+}
+
+:root[data-theme="dark"] body {
+  background-image:
+    linear-gradient(to right, rgba(247, 244, 234, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(247, 244, 234, 0.045) 1px, transparent 1px),
+    radial-gradient(var(--dot-color) 1.1px, transparent 1.1px);
+}
+
+/* Header & Navigasi bergaya wireframe gambar tangan */
+.sticky-nav {
+  border-bottom: 3px solid var(--ink);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.06);
+}
+
+.brand-dot {
+  border-radius: 58% 42% 52% 48% / 44% 55% 45% 56% !important;
+  transform: rotate(-5deg);
+}
+
+.nav-pill-btn,
+.side-link,
+.bottom-nav-btn {
+  border-radius: 255px 14px 225px 16px / 14px 225px 14px 255px !important;
+}
+
+.nav-pill-btn.is-active,
+.side-link.is-active {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    rgba(43, 45, 66, 0.07) 6px,
+    rgba(43, 45, 66, 0.07) 8px
+  );
+  transform: rotate(-0.8deg);
+}
+
+/* Kartu utama: garis ganda seperti digambar ulang dengan pena */
+.sketch-card {
+  position: relative;
+  border-width: 3px;
+  border-radius: 255px 18px 235px 16px / 16px 235px 14px 255px;
+  box-shadow:
+    6px 6px 0 var(--shadow),
+    inset 0 0 0 2px rgba(43, 45, 66, 0.05);
+}
+
+.sketch-card::after {
+  content: "";
+  position: absolute;
+  inset: -4px -3px -3px -4px;
+  border: 2px solid var(--ink);
+  border-radius: 22px 245px 18px 235px / 235px 18px 245px 22px;
+  opacity: 0.22;
+  pointer-events: none;
+}
+
+/* Arsiran diagonal halus di sudut bawah kanan area dropzone & kotak info */
+.dropzone {
+  position: relative;
+  border: 3px dashed var(--ink);
+  border-radius: 24px 12px 28px 14px / 14px 26px 12px 22px;
+  background-image:
+    repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 14px,
+      rgba(43, 45, 66, 0.035) 14px,
+      rgba(43, 45, 66, 0.035) 16px
+    );
+}
+
+:root[data-theme="dark"] .dropzone {
+  background-image:
+    repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 14px,
+      rgba(247, 244, 234, 0.04) 14px,
+      rgba(247, 244, 234, 0.04) 16px
+    );
+}
+
+/* Judul bergaya coretan spidol + garis bawah miring */
+.app-title .highlight {
+  display: inline-block;
+  padding: 2px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px;
+  box-shadow: 4px 4px 0 var(--shadow);
+  transform: rotate(-1.2deg);
+}
+
+.doodle-badge {
+  border: 2.5px solid var(--ink);
+  border-radius: 255px 12px 225px 12px / 12px 225px 12px 255px;
+  transform: rotate(1.1deg);
+  box-shadow: 2px 2px 0 var(--shadow);
+}
+
+/* Tombol sketsa: tepi organik + bayangan arsiran diagonal */
+.sketch-btn {
+  border-width: 2.8px;
+  border-radius: 255px 14px 225px 14px / 14px 225px 14px 255px;
+  letter-spacing: 0.2px;
+  box-shadow: 3px 3px 0 var(--shadow);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 8px,
+    rgba(255, 255, 255, 0.14) 8px,
+    rgba(255, 255, 255, 0.14) 10px
+  );
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+}
+
+.sketch-btn:hover:not(:disabled) {
+  transform: translate(-1.5px, -1.5px) rotate(-0.8deg);
+  box-shadow: 5px 5px 0 var(--shadow);
+}
+
+.sketch-btn:active:not(:disabled) {
+  transform: translate(2px, 2px) rotate(0deg);
+  box-shadow: 1px 1px 0 var(--shadow);
+}
+
+/* Input, search bar, dan select bergaya kotak gambar tangan */
+input[type="search"],
+input[type="text"],
+input[type="number"],
+textarea,
+select,
+.quiz-mode-select,
+.validator-input,
+.short-answer-input {
+  border-width: 2.5px !important;
+  border-color: var(--ink) !important;
+  border-radius: 16px 6px 14px 8px / 8px 14px 6px 16px !important;
+}
+
+/* Opsi jawaban bergaya kartu coretan pena + bayangan miring */
+.option-btn {
+  border-width: 2.8px;
+  border-radius: 22px 10px 24px 12px / 12px 20px 10px 22px;
+  box-shadow: 4px 4px 0 var(--shadow);
+}
+
+.option-btn:nth-child(odd):hover:not(:disabled) {
+  transform: translate(-1px, -1px) rotate(-0.35deg);
+}
+
+.option-btn:nth-child(even):hover:not(:disabled) {
+  transform: translate(-1px, -1px) rotate(0.35deg);
+}
+
+.option-badge {
+  border-radius: 57% 43% 51% 49% / 45% 56% 44% 55% !important;
+  transform: rotate(-3deg);
+}
+
+/* Kartu Bank Soal dengan arsiran bayangan khas wireframe tangan */
+.bank-card {
+  position: relative;
+  border-width: 3px;
+  border-radius: 22px 10px 26px 12px / 10px 24px 12px 20px;
+  box-shadow: 5px 5px 0 var(--shadow);
+}
+
+.bank-card::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  right: -7px;
+  bottom: -7px;
+  border-radius: inherit;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--ink),
+    var(--ink) 1.6px,
+    transparent 1.6px,
+    transparent 6px
+  );
+  opacity: 0.16;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.bank-card.is-newly-added {
+  border: 3.5px solid var(--mint-dark);
+  box-shadow: 0 0 0 4px var(--yellow), 6px 6px 0 var(--shadow);
+}
+
+/* Tag / Badge kecil & tombol nomor soal */
+.mini-tag,
+.nav-num-btn {
+  border-width: 2.5px;
+  border-radius: 255px 12px 225px 12px / 12px 225px 12px 255px;
+}
+
+.nav-num-btn {
+  box-shadow: 2px 2px 0 var(--shadow);
+}
+
+.nav-num-btn.is-flagged {
+  transform: rotate(-2deg);
+}
+
+/* Kotak teks bacaan & feedback bergaya catatan tempel */
+.passage-box,
+.feedback-box,
+.question-nav-panel,
+.active-quiz-box,
+.review-item {
+  border-width: 2.8px;
+  border-radius: 20px 10px 24px 12px / 10px 22px 12px 18px;
+  box-shadow: 4px 4px 0 var(--shadow);
+}
+
+/* Progress bar bergaris coretan */
+.progress-track {
+  border-width: 2.8px;
+  border-radius: 255px 12px 225px 12px / 12px 225px 12px 255px;
+  box-shadow: 2px 2px 0 var(--shadow);
+}
+
+/* Modal pengaturan pengerjaan kuis */
+.launch-modal-dialog {
+  border-width: 3px;
+  border-radius: 24px 12px 28px 14px / 12px 26px 14px 22px;
+  box-shadow: 8px 8px 0 var(--shadow);
+}
+
+/* Side nav & bottom nav */
+.side-nav {
+  border-right: 3px solid var(--ink);
+}
+
+.bottom-nav {
+  border-top: 3px solid var(--ink);
+}
+
+/* Stempel skor akhir */
+.score-stamp {
+  border-width: 4px;
+  border-radius: 56% 44% 52% 48% / 44% 55% 45% 56%;
+  box-shadow: 5px 5px 0 var(--shadow);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 10px,
+    rgba(255, 255, 255, 0.22) 10px,
+    rgba(255, 255, 255, 0.22) 13px
+  );
+}
+
+/* Garis pemisah horizontal bergaya coretan putus-putus */
+.result-banner,
+.validator-head {
+  border-bottom: 3px dashed var(--ink);
+}
+
+/* Pastikan rumus & diagram tetap tajam tanpa efek distorsi */
+.quiz-media-img {
+  filter: none !important;
+}

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kuis-sketch-v6-4-24-modular';
+const CACHE_NAME = 'kuis-sketch-v6-4-25-modular';
 const APP_SHELL = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ const APP_SHELL = [
   './css/07-media-lightbox.css',
   './css/08-validator.css',
   './css/09-animations.css',
+  './css/10-handdrawn.css',
   './js/theme-init.js',
   './js/01-config.js',
   './js/02-theme.js',
