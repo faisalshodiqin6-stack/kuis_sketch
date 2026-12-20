@@ -11,8 +11,9 @@
 
 const MAX_BASE64_LENGTH = 2_500_000;
 const ALLOWED_MIME_RE = /^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=\s]+)$/i;
-const GEMINI_TIMEOUT_MS = 12_000;
+const GEMINI_TIMEOUT_MS = 25_000;
 let cachedWorkingModel = '';
+const deadModels = new Set();
 
 const OCR_PROMPT = [
   'Kamu adalah OCR rumus dan lambang matematika yang sangat teliti.',
@@ -88,7 +89,7 @@ module.exports = async function handler(req, res) {
     }
 
     async function tryModel(model) {
-      if (!model || triedModels.has(model)) return false;
+      if (!model || triedModels.has(model) || deadModels.has(model)) return false;
       triedModels.add(model);
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const generationConfig = {
@@ -137,6 +138,9 @@ module.exports = async function handler(req, res) {
         return true;
       }
 
+      if (geminiRes.status === 404) {
+        deadModels.add(model);
+      }
       lastStatus = geminiRes.status;
       try {
         const errJson = await geminiRes.json();

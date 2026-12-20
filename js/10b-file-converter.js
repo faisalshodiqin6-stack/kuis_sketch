@@ -741,7 +741,7 @@ function downloadValidatorDraftAsDocx() {
 
 async function ocrMathImageViaApi(dataUrl) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 18000);
+  const timer = setTimeout(() => controller.abort(), 30000);
   let res;
   try {
     res = await fetch('/api/ocr-math', {
@@ -752,7 +752,7 @@ async function ocrMathImageViaApi(dataUrl) {
     });
   } catch (err) {
     if (err && err.name === 'AbortError') {
-      const timeoutErr = new Error('Waktu tunggu pemindaian habis (timeout 18 detik).');
+      const timeoutErr = new Error('Waktu tunggu pemindaian habis (timeout 30 detik).');
       timeoutErr.status = 504;
       throw timeoutErr;
     }
