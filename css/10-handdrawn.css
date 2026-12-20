@@ -977,3 +977,45 @@ body {
     margin-bottom: 10px;
   }
 }
+
+/* =========================================================
+   PEMANFAATAN RUANG LAYAR LEBAR (DESKTOP BESAR) — v6.4.35
+   Mengurangi margin kosong berlebih di kiri & kanan pada
+   monitor lebar (1366px / 1440px / 1920px).
+   ========================================================= */
+@media (min-width: 1200px) {
+  .sticky-nav-inner,
+  .footer-inner {
+    max-width: 1680px;
+    width: 100%;
+    padding-left: clamp(24px, 3vw, 48px);
+    padding-right: clamp(24px, 3vw, 48px);
+  }
+
+  .page-layout {
+    max-width: 1680px;
+    width: 100%;
+    padding-left: clamp(24px, 3vw, 56px);
+    padding-right: clamp(24px, 3vw, 56px);
+    gap: clamp(28px, 3vw, 44px);
+    justify-content: flex-start;
+  }
+
+  .app-main {
+    flex: 1 1 auto;
+    max-width: none;
+    width: auto;
+    margin: 0;
+  }
+
+  .sketch-card {
+    width: 100%;
+  }
+
+  /* Grid Bank Soal memanfaatkan lebar layar penuh (2 kolom di monitor besar) */
+  .bank-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    gap: 18px;
+  }
+}
