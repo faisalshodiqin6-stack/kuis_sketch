@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="./css/01-variables.css" />
   <link rel="stylesheet" href="./css/02-layout-nav.css" />
   <link rel="stylesheet" href="./css/03-components.css" />
-  <link rel="stylesheet" href="./css/04-quiz.css" />
+  <link rel="stylesheet" href="./css/04-quiz.css?v=6.4.21" />
   <link rel="stylesheet" href="./css/05-passage-types.css" />
   <link rel="stylesheet" href="./css/06-footer-responsive.css" />
   <link rel="stylesheet" href="./css/07-media-lightbox.css?v=6.4.18" />
@@ -335,6 +335,22 @@ Kunci: Soekarno | Ir. Soekarno | Sukarno</pre>
               <span>Acak posisi opsi (A–E)</span>
             </label>
           </div>
+          <div class="quiz-mode-grid">
+            <label class="quiz-mode-field">
+              <span class="label-tiny">Mode Navigasi</span>
+              <select id="nav-mode-select" class="quiz-mode-select">
+                <option value="free">Navigasi Bebas (lompat &amp; kembali)</option>
+                <option value="sequential">Navigasi Berurutan (tanpa kembali)</option>
+              </select>
+            </label>
+            <label class="quiz-mode-field">
+              <span class="label-tiny">Mode Koreksi</span>
+              <select id="feedback-mode-select" class="quiz-mode-select">
+                <option value="immediate">Koreksi Langsung (tombol Cek)</option>
+                <option value="deferred">Koreksi di Akhir (ujian / tryout)</option>
+              </select>
+            </label>
+          </div>
         </div>
 
         <div class="action-row">
@@ -354,11 +370,24 @@ Kunci: Soekarno | Ir. Soekarno | Sukarno</pre>
         <div class="quiz-topbar">
           <span id="progress-text" class="mini-tag tag-yellow">Soal 1 / 4</span>
           <span id="score-badge" class="mini-tag tag-sky">Benar: 0</span>
+          <button id="flag-btn" class="sketch-btn btn-small btn-paper flag-btn" type="button" aria-pressed="false">⚑ Tandai</button>
           <button id="quit-btn" class="sketch-btn btn-small btn-paper" type="button">Keluar</button>
         </div>
 
         <div class="progress-track" aria-hidden="true">
           <div id="progress-fill" class="progress-fill"></div>
+        </div>
+
+        <div id="question-nav-panel" class="question-nav-panel hidden" aria-label="Daftar nomor soal">
+          <div class="question-nav-head">
+            <span class="label-tiny">Navigasi Soal</span>
+            <span class="question-nav-legend">
+              <span class="legend-dot dot-answered"></span>Terjawab
+              <span class="legend-dot dot-flagged"></span>Ragu
+              <span class="legend-dot dot-empty"></span>Kosong
+            </span>
+          </div>
+          <div id="question-nav-grid" class="question-nav-grid"></div>
         </div>
 
         <div id="passage-box" class="passage-box hidden" aria-label="Teks bacaan"></div>
@@ -375,9 +404,18 @@ Kunci: Soekarno | Ir. Soekarno | Sukarno</pre>
 
         <div id="feedback-box" class="feedback-box hidden" aria-live="polite"></div>
 
-        <div class="action-row right-align">
+        <div class="action-row quiz-action-row">
+          <button id="prev-btn" class="sketch-btn btn-paper hidden" type="button">
+            ← Sebelumnya
+          </button>
+          <button id="check-answer-btn" class="sketch-btn btn-sky hidden" type="button" disabled>
+            Cek Jawaban
+          </button>
           <button id="next-btn" class="sketch-btn btn-yellow btn-lg hidden" type="button">
             Soal Berikutnya →
+          </button>
+          <button id="finish-quiz-btn" class="sketch-btn btn-mint btn-lg hidden" type="button">
+            Kumpulkan &amp; Selesai
           </button>
         </div>
       </section>
@@ -603,7 +641,7 @@ Kunci: Soekarno | Ir. Soekarno | Sukarno</pre>
   <script defer src="./js/01-config.js?v=6.4.20"></script>
   <script defer src="./js/02-theme.js"></script>
   <script defer src="./js/03-storage-utils.js"></script>
-  <script defer src="./js/04-state-dom.js"></script>
+  <script defer src="./js/04-state-dom.js?v=6.4.21"></script>
   <script defer src="./js/05-navigation.js"></script>
   <script defer src="./js/06-html-sanitizer.js"></script>
   <script defer src="./js/07-html-dom-utils.js"></script>
@@ -612,10 +650,10 @@ Kunci: Soekarno | Ir. Soekarno | Sukarno</pre>
   <script defer src="./js/10-docx-media-loader.js?v=6.4.10"></script>
   <script defer src="./js/10b-file-converter.js?v=6.4.20"></script>
   <script defer src="./js/11-docx-parser.js?v=6.4.10"></script>
-  <script defer src="./js/12-quiz-engine.js"></script>
+  <script defer src="./js/12-quiz-engine.js?v=6.4.21"></script>
   <script defer src="./js/13-validator-core.js"></script>
   <script defer src="./js/14-validator-ui.js"></script>
   <script defer src="./js/15-validator-draft.js"></script>
-  <script defer src="./js/16-main.js"></script>
+  <script defer src="./js/16-main.js?v=6.4.21"></script>
 </body>
 </html>

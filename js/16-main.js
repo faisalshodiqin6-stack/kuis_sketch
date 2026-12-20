@@ -165,7 +165,11 @@ function setupEvents() {
   // Tombol aksi kuis utama
   el.startBtn.addEventListener('click', startQuiz);
   el.resetBtn.addEventListener('click', resetToSample);
+  if (el.flagBtn) el.flagBtn.addEventListener('click', toggleFlagCurrentQuestion);
+  if (el.prevBtn) el.prevBtn.addEventListener('click', goPrevQuestion);
+  if (el.checkAnswerBtn) el.checkAnswerBtn.addEventListener('click', checkCurrentAnswer);
   el.nextBtn.addEventListener('click', goNextQuestion);
+  if (el.finishQuizBtn) el.finishQuizBtn.addEventListener('click', finishQuiz);
   el.quitBtn.addEventListener('click', () => navigateTo('home'));
   el.retryBtn.addEventListener('click', startQuiz);
   el.homeBtn.addEventListener('click', () => navigateTo('home', { force: true }));

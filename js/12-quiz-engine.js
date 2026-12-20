@@ -34,9 +34,155 @@ function shuffleQuestionOptions(item) {
   return nextItem;
 }
 
+function createEmptyQuestionState() {
+  return {
+    chosenIndex: null,
+    chosenIndices: [],
+    chosenText: '',
+    isAnswered: false,
+    isChecked: false,
+    isCorrect: false
+  };
+}
+
+function isQuestionAnswered(idx) {
+  const qs = state.questionStates[idx];
+  return Boolean(qs && qs.isAnswered);
+}
+
+function countAnsweredQuestions() {
+  return state.questionStates.filter((qs) => qs && qs.isAnswered).length;
+}
+
+function evaluateQuestionCorrectness(item, qs) {
+  const qType = getQuestionType(item);
+  if (!qs || !qs.isAnswered) return false;
+  if (qType === 'short') {
+    const normUser = normalizeShortAnswer(qs.chosenText || '');
+    const acceptedNorm = (item.acceptedAnswers || []).map(normalizeShortAnswer).filter(Boolean);
+    return Boolean(normUser) && acceptedNorm.includes(normUser);
+  }
+  if (qType === 'multiple') {
+    const chosenSet = new Set(qs.chosenIndices || []);
+    const correctIndices = Array.from(new Set(item.answerIndices || [])).sort((a, b) => a - b);
+    const correctSet = new Set(correctIndices);
+    return chosenSet.size === correctSet.size && correctIndices.every((i) => chosenSet.has(i));
+  }
+  return qs.chosenIndex === item.answerIndex;
+}
+
+function updateTopBadges() {
+  const total = state.sessionQuestions.length;
+  const answeredCount = countAnsweredQuestions();
+  el.progressText.textContent = `Soal ${state.currentIndex + 1} / ${total}`;
+  if (state.feedbackMode === 'deferred') {
+    el.scoreBadge.textContent = `Terjawab: ${answeredCount} / ${total}`;
+  } else {
+    const correctSoFar = state.questionStates.filter((qs) => qs && qs.isChecked && qs.isCorrect).length;
+    state.correctCount = correctSoFar;
+    el.scoreBadge.textContent = `Benar: ${correctSoFar}`;
+  }
+  const pct = total > 0 ? (answeredCount / total) * 100 : 0;
+  el.progressFill.style.width = `${pct}%`;
+
+  if (el.flagBtn) {
+    const isFlagged = state.flaggedIndices.has(state.currentIndex);
+    el.flagBtn.classList.toggle('is-flagged', isFlagged);
+    el.flagBtn.setAttribute('aria-pressed', String(isFlagged));
+    el.flagBtn.textContent = isFlagged ? '⚑ Ditandai' : '⚑ Tandai';
+    el.flagBtn.classList.toggle('hidden', state.navMode === 'sequential');
+  }
+}
+
+function renderQuestionNavigator() {
+  if (!el.questionNavPanel || !el.questionNavGrid) return;
+  const isFree = state.navMode === 'free';
+  el.questionNavPanel.classList.toggle('hidden', !isFree);
+  if (!isFree) return;
+
+  el.questionNavGrid.textContent = '';
+  state.sessionQuestions.forEach((_, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'nav-num-btn';
+    btn.textContent = String(idx + 1);
+    if (isQuestionAnswered(idx)) btn.classList.add('is-answered');
+    if (state.flaggedIndices.has(idx)) btn.classList.add('is-flagged');
+    if (idx === state.currentIndex) {
+      btn.classList.add('is-current');
+      btn.setAttribute('aria-current', 'step');
+    }
+    btn.setAttribute('aria-label', `Soal nomor ${idx + 1}${state.flaggedIndices.has(idx) ? ' (ditandai ragu)' : isQuestionAnswered(idx) ? ' (terjawab)' : ' (belum dijawab)'}`);
+    btn.addEventListener('click', () => {
+      jumpToQuestion(idx);
+    });
+    el.questionNavGrid.appendChild(btn);
+  });
+}
+
+function updateNavigationButtons() {
+  const total = state.sessionQuestions.length;
+  const isFree = state.navMode === 'free';
+  const isDeferred = state.feedbackMode === 'deferred';
+  const isLast = state.currentIndex === total - 1;
+  const qs = state.questionStates[state.currentIndex] || createEmptyQuestionState();
+  const item = state.sessionQuestions[state.currentIndex];
+  const qType = getQuestionType(item);
+
+  // Tombol Sebelumnya (hanya di Navigasi Bebas)
+  if (el.prevBtn) {
+    el.prevBtn.classList.toggle('hidden', !isFree);
+    el.prevBtn.disabled = state.currentIndex === 0;
+  }
+
+  // Tombol Cek Jawaban (hanya untuk Koreksi Langsung pada tipe single / true_false)
+  if (el.checkAnswerBtn) {
+    const showCheck = !isDeferred && (qType === 'single' || qType === 'true_false') && !qs.isChecked;
+    el.checkAnswerBtn.classList.toggle('hidden', !showCheck);
+    el.checkAnswerBtn.disabled = !qs.isAnswered;
+  }
+
+  // Tombol Berikutnya
+  if (el.nextBtn) {
+    const canAdvance = isFree || (isDeferred ? qs.isAnswered : qs.isChecked);
+    const showNext = !isLast;
+    el.nextBtn.classList.toggle('hidden', !showNext);
+    el.nextBtn.disabled = !canAdvance;
+    el.nextBtn.textContent = 'Soal Berikutnya →';
+  }
+
+  // Tombol Kumpulkan & Selesai
+  if (el.finishQuizBtn) {
+    const showFinish = isFree || isLast;
+    const canFinish = isFree || (isDeferred ? qs.isAnswered : qs.isChecked);
+    el.finishQuizBtn.classList.toggle('hidden', !showFinish);
+    el.finishQuizBtn.disabled = !canFinish;
+  }
+}
+
+function toggleFlagCurrentQuestion() {
+  if (state.navMode === 'sequential') return;
+  if (state.flaggedIndices.has(state.currentIndex)) {
+    state.flaggedIndices.delete(state.currentIndex);
+  } else {
+    state.flaggedIndices.add(state.currentIndex);
+  }
+  updateTopBadges();
+  renderQuestionNavigator();
+}
+
+function jumpToQuestion(idx) {
+  if (state.navMode !== 'free') return;
+  if (idx < 0 || idx >= state.sessionQuestions.length) return;
+  state.currentIndex = idx;
+  renderCurrentQuestion();
+}
+
 function startQuiz() {
   const shouldShuffleQuestions = el.shuffleToggle.checked;
   const shouldShuffleOptions = Boolean(el.shuffleOptionsToggle && el.shuffleOptionsToggle.checked);
+  state.navMode = el.navModeSelect ? el.navModeSelect.value : 'free';
+  state.feedbackMode = el.feedbackModeSelect ? el.feedbackModeSelect.value : 'immediate';
 
   let list = state.quiz.questions.map((item) => ({ ...item }));
   if (shouldShuffleQuestions) {
@@ -52,6 +198,8 @@ function startQuiz() {
   state.answers = [];
   state.answered = false;
   state.selectedIndices = new Set();
+  state.questionStates = list.map(() => createEmptyQuestionState());
+  state.flaggedIndices = new Set();
   state.currentRoute = 'quiz';
 
   setMegaMenuOpen(false);
@@ -208,17 +356,196 @@ function appendOptionListToElement(parentEl, item, indices, prefixText) {
   parentEl.appendChild(list);
 }
 
+function renderFeedbackForChecked(item, qs) {
+  const qType = getQuestionType(item);
+  const isCorrect = qs.isCorrect;
+
+  el.feedbackBox.className = `feedback-box ${isCorrect ? 'feedback-correct' : 'feedback-wrong'}`;
+  el.feedbackBox.textContent = '';
+
+  if (qType === 'short') {
+    const titleEl = document.createElement('strong');
+    titleEl.textContent = isCorrect
+      ? 'Keren! Jawabanmu benar.'
+      : `Kurang tepat. Jawaban yang benar: ${(item.acceptedAnswers || []).join(' / ')}.`;
+    el.feedbackBox.appendChild(titleEl);
+  } else if (qType === 'multiple') {
+    if (isCorrect) {
+      const titleEl = document.createElement('strong');
+      titleEl.textContent = 'Keren! Semua pilihan benar berhasil kamu pilih.';
+      el.feedbackBox.appendChild(titleEl);
+    } else {
+      const correctIndices = Array.from(new Set(item.answerIndices || [])).sort((a, b) => a - b);
+      appendOptionListToElement(el.feedbackBox, item, correctIndices, 'Kurang tepat. Jawaban yang benar:');
+    }
+  } else if (isCorrect) {
+    const titleEl = document.createElement('strong');
+    titleEl.textContent = 'Keren! Jawabanmu benar.';
+    el.feedbackBox.appendChild(titleEl);
+  } else {
+    const correctHtml = getOptionDisplayHtml(item, item.answerIndex);
+    const hasBlock = containsBlockTable(correctHtml) || /<p\b/i.test(correctHtml);
+    const labelPrefix = qType === 'true_false'
+      ? 'Kurang tepat. Jawaban yang benar: '
+      : `Kurang tepat. Jawaban yang benar: ${CONFIG.OPTION_LABELS[item.answerIndex] || ''}. `;
+    if (hasBlock) {
+      const titleEl = document.createElement('strong');
+      titleEl.textContent = labelPrefix.trim();
+      const blockEl = document.createElement('div');
+      blockEl.className = 'rich-block';
+      appendRichContent(blockEl, correctHtml);
+      el.feedbackBox.append(titleEl, blockEl);
+    } else {
+      const titleEl = document.createElement('strong');
+      appendRichContent(titleEl, correctHtml, { prefixText: labelPrefix });
+      el.feedbackBox.appendChild(titleEl);
+    }
+  }
+
+  if (item.explanation || item.explanationHtml) {
+    const expHtml = getExplanationDisplayHtml(item);
+    const expHasBlock = containsBlockTable(expHtml) || /<p\b/i.test(expHtml);
+    const expEl = document.createElement(expHasBlock ? 'div' : 'p');
+    expEl.className = expHasBlock ? 'feedback-explanation rich-block' : 'feedback-explanation';
+    appendRichContent(expEl, expHtml, { prefixText: 'Pembahasan: ' });
+    el.feedbackBox.appendChild(expEl);
+  }
+}
+
+function applyOptionVisuals(item, qs) {
+  const qType = getQuestionType(item);
+  const isDeferred = state.feedbackMode === 'deferred';
+
+  if (qType === 'short') {
+    const input = el.optionsContainer.querySelector('#short-answer-input');
+    const submitBtn = el.optionsContainer.querySelector('#submit-answer-btn');
+    if (input) {
+      input.value = qs.chosenText || '';
+      input.classList.remove('short-input-correct', 'short-input-wrong');
+      if (qs.isChecked && !isDeferred) {
+        input.disabled = true;
+        input.classList.add(qs.isCorrect ? 'short-input-correct' : 'short-input-wrong');
+      } else {
+        input.disabled = false;
+      }
+    }
+    if (submitBtn) submitBtn.disabled = qs.isChecked && !isDeferred;
+    return;
+  }
+
+  if (qType === 'multiple') {
+    const chosenSet = new Set(qs.chosenIndices || []);
+    const correctSet = new Set(Array.from(new Set(item.answerIndices || [])));
+    el.optionsContainer.querySelectorAll('.option-btn').forEach((card) => {
+      const idx = Number(card.getAttribute('data-option-index'));
+      const cb = card.querySelector('.option-checkbox');
+      const mark = card.querySelector('.option-mark');
+      card.classList.remove('option-selected', 'option-correct', 'option-wrong', 'option-missed', 'option-muted', 'is-disabled');
+      if (mark) mark.textContent = '';
+      if (cb) {
+        cb.checked = chosenSet.has(idx);
+        cb.disabled = qs.isChecked && !isDeferred;
+      }
+
+      if (qs.isChecked && !isDeferred) {
+        card.classList.add('is-disabled');
+        const inChosen = chosenSet.has(idx);
+        const inCorrect = correctSet.has(idx);
+        if (inCorrect && inChosen) {
+          card.classList.add('option-correct');
+          if (mark) mark.textContent = '✓';
+        } else if (inCorrect && !inChosen) {
+          card.classList.add('option-missed');
+          if (mark) mark.textContent = '!';
+        } else if (!inCorrect && inChosen) {
+          card.classList.add('option-wrong');
+          if (mark) mark.textContent = '✗';
+        } else {
+          card.classList.add('option-muted');
+        }
+      } else if (chosenSet.has(idx)) {
+        card.classList.add('option-selected');
+      }
+    });
+    const submitBtn = el.optionsContainer.querySelector('#submit-answer-btn');
+    if (submitBtn) {
+      submitBtn.disabled = (qs.isChecked && !isDeferred) || chosenSet.size === 0;
+    }
+    return;
+  }
+
+  // single / true_false
+  el.optionsContainer.querySelectorAll('.option-btn').forEach((btn) => {
+    const idx = Number(btn.getAttribute('data-option-index'));
+    const mark = btn.querySelector('.option-mark');
+    btn.classList.remove('option-selected', 'option-correct', 'option-wrong', 'option-muted');
+    if (mark) mark.textContent = '';
+    btn.disabled = qs.isChecked && !isDeferred;
+
+    if (qs.isChecked && !isDeferred) {
+      if (idx === item.answerIndex) {
+        btn.classList.add('option-correct');
+        if (mark) mark.textContent = '✓';
+      } else if (idx === qs.chosenIndex && !qs.isCorrect) {
+        btn.classList.add('option-wrong');
+        if (mark) mark.textContent = '✗';
+      } else {
+        btn.classList.add('option-muted');
+      }
+    } else if (qs.isAnswered && idx === qs.chosenIndex) {
+      btn.classList.add('option-selected');
+    }
+  });
+}
+
+function checkCurrentAnswer() {
+  const item = state.sessionQuestions[state.currentIndex];
+  const qs = state.questionStates[state.currentIndex];
+  if (!item || !qs || qs.isChecked) return;
+
+  const qType = getQuestionType(item);
+  if (qType === 'short') {
+    const input = el.optionsContainer.querySelector('#short-answer-input');
+    const note = el.optionsContainer.querySelector('#short-answer-note');
+    const rawText = input ? input.value.trim() : (qs.chosenText || '').trim();
+    if (!rawText) {
+      if (note) {
+        note.textContent = 'Ketik jawaban terlebih dahulu sebelum memeriksa.';
+        note.classList.remove('hidden');
+      }
+      if (input) input.focus();
+      return;
+    }
+    qs.chosenText = rawText;
+    qs.isAnswered = true;
+  } else if (qType === 'multiple') {
+    if (!qs.chosenIndices || qs.chosenIndices.length === 0) return;
+    qs.isAnswered = true;
+  } else if (!qs.isAnswered || qs.chosenIndex === null) {
+    return;
+  }
+
+  qs.isCorrect = evaluateQuestionCorrectness(item, qs);
+  qs.isChecked = true;
+  state.answered = true;
+
+  applyOptionVisuals(item, qs);
+  renderFeedbackForChecked(item, qs);
+  updateTopBadges();
+  renderQuestionNavigator();
+  updateNavigationButtons();
+}
+
 function renderCurrentQuestion() {
-  const total = state.sessionQuestions.length;
   const item = state.sessionQuestions[state.currentIndex];
   const qType = getQuestionType(item);
+  const qs = state.questionStates[state.currentIndex] || createEmptyQuestionState();
+  state.questionStates[state.currentIndex] = qs;
 
-  state.answered = false;
-  state.selectedIndices = new Set();
+  const isDeferred = state.feedbackMode === 'deferred';
+  state.answered = qs.isChecked && !isDeferred;
+  state.selectedIndices = new Set(qs.chosenIndices || []);
 
-  el.progressText.textContent = `Soal ${state.currentIndex + 1} / ${total}`;
-  el.scoreBadge.textContent = `Benar: ${state.correctCount}`;
-  el.progressFill.style.width = `${(state.currentIndex / total) * 100}%`;
   el.questionNumber.textContent = `Pertanyaan #${state.currentIndex + 1}`;
 
   if (el.questionTypeBadge) {
@@ -238,7 +565,6 @@ function renderCurrentQuestion() {
 
   el.feedbackBox.classList.add('hidden');
   el.feedbackBox.textContent = '';
-  el.nextBtn.classList.add('hidden');
   el.optionsContainer.textContent = '';
   el.optionsContainer.classList.toggle('options-tf', qType === 'true_false');
 
@@ -258,6 +584,7 @@ function renderCurrentQuestion() {
     input.className = 'short-answer-input';
     input.autocomplete = 'off';
     input.placeholder = 'Ketik jawaban di sini...';
+    input.value = qs.chosenText || '';
 
     const note = document.createElement('p');
     note.id = 'short-answer-note';
@@ -269,9 +596,19 @@ function renderCurrentQuestion() {
     submitBtn.id = 'submit-answer-btn';
     submitBtn.type = 'button';
     submitBtn.className = 'sketch-btn btn-mint btn-lg';
-    submitBtn.textContent = 'Kirim Jawaban';
+    submitBtn.textContent = isDeferred ? 'Simpan Jawaban' : 'Cek Jawaban';
 
-    const handleSubmit = () => selectOption(input.value);
+    const handleSubmit = () => {
+      if (isDeferred) {
+        qs.chosenText = input.value.trim();
+        qs.isAnswered = Boolean(qs.chosenText);
+        updateTopBadges();
+        renderQuestionNavigator();
+        updateNavigationButtons();
+      } else {
+        checkCurrentAnswer();
+      }
+    };
     submitBtn.addEventListener('click', handleSubmit);
     input.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' && !state.answered) {
@@ -279,20 +616,28 @@ function renderCurrentQuestion() {
         handleSubmit();
       }
     });
-    input.addEventListener('input', () => note.classList.add('hidden'));
+    input.addEventListener('input', () => {
+      note.classList.add('hidden');
+      if (isDeferred) {
+        qs.chosenText = input.value.trim();
+        qs.isAnswered = Boolean(qs.chosenText);
+        updateTopBadges();
+        renderQuestionNavigator();
+        updateNavigationButtons();
+      }
+    });
 
     submitRow.appendChild(submitBtn);
     wrap.append(label, input, note, submitRow);
     el.optionsContainer.appendChild(wrap);
-    input.focus();
-    return;
-  }
-
-  // 2. PG Kompleks (Checkbox + Kirim Jawaban)
-  if (qType === 'multiple') {
+    if (!qs.isChecked) input.focus();
+  } else if (qType === 'multiple') {
+    // 2. PG Kompleks (Checkbox + Cek / Simpan)
     const hint = document.createElement('p');
     hint.className = 'multi-hint';
-    hint.textContent = 'Pilih lebih dari satu jawaban yang benar, lalu klik Kirim Jawaban.';
+    hint.textContent = isDeferred
+      ? 'Pilih lebih dari satu jawaban yang benar. Jawaban tersimpan otomatis.'
+      : 'Pilih lebih dari satu jawaban yang benar, lalu klik Cek Jawaban.';
     el.optionsContainer.appendChild(hint);
 
     const submitRow = document.createElement('div');
@@ -301,8 +646,9 @@ function renderCurrentQuestion() {
     submitBtn.id = 'submit-answer-btn';
     submitBtn.type = 'button';
     submitBtn.className = 'sketch-btn btn-mint btn-lg';
-    submitBtn.textContent = 'Kirim Jawaban';
-    submitBtn.disabled = true;
+    submitBtn.textContent = 'Cek Jawaban';
+    submitBtn.disabled = state.selectedIndices.size === 0;
+    if (isDeferred) submitRow.classList.add('hidden');
 
     item.options.forEach((optionText, index) => {
       const optHtml = getOptionDisplayHtml(item, index);
@@ -340,8 +686,13 @@ function renderCurrentQuestion() {
         if (state.answered) return;
         if (checkbox.checked) state.selectedIndices.add(index);
         else state.selectedIndices.delete(index);
+        qs.chosenIndices = Array.from(state.selectedIndices).sort((a, b) => a - b);
+        qs.isAnswered = qs.chosenIndices.length > 0;
         card.classList.toggle('option-selected', checkbox.checked);
         submitBtn.disabled = state.selectedIndices.size === 0;
+        updateTopBadges();
+        renderQuestionNavigator();
+        updateNavigationButtons();
       });
 
       card.append(checkbox, badge, labelEl, mark);
@@ -368,69 +719,82 @@ function renderCurrentQuestion() {
       }
     });
 
-    submitBtn.addEventListener('click', () => {
-      selectOption(Array.from(state.selectedIndices).sort((a, b) => a - b));
-    });
+    submitBtn.addEventListener('click', checkCurrentAnswer);
     submitRow.appendChild(submitBtn);
     el.optionsContainer.appendChild(submitRow);
-    return;
+  } else {
+    // 3. Single & True/False
+    item.options.forEach((optionText, index) => {
+      const optHtml = getOptionDisplayHtml(item, index);
+      const optHasImg = containsImageTag(optHtml);
+      const optHasBlock = containsBlockTable(optHtml) || /<p\b/i.test(optHtml);
+      const letter = qType === 'true_false'
+        ? (matchTrueFalseWord(optionText) === true ? 'B' : (matchTrueFalseWord(optionText) === false ? 'S' : String(index + 1)))
+        : (CONFIG.OPTION_LABELS[index] || String(index + 1));
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = qType === 'true_false' ? 'option-btn option-tf' : 'option-btn';
+      btn.setAttribute('data-option-index', String(index));
+
+      const badge = document.createElement('span');
+      badge.className = 'option-badge';
+      badge.textContent = letter;
+
+      const label = document.createElement('span');
+      label.className = 'option-label';
+      setSafeHtml(label, optHtml, {
+        inlineMode: !optHasBlock,
+        paragraphBreak: 'single',
+        enhanceMedia: true,
+        insideOptionBtn: true
+      });
+
+      const mark = document.createElement('span');
+      mark.className = 'option-mark';
+      mark.setAttribute('aria-hidden', 'true');
+
+      btn.append(badge, label, mark);
+      btn.addEventListener('click', () => {
+        if (state.answered) return;
+        qs.chosenIndex = index;
+        qs.isAnswered = true;
+        applyOptionVisuals(item, qs);
+        updateTopBadges();
+        renderQuestionNavigator();
+        updateNavigationButtons();
+      });
+
+      if (optHasImg) {
+        const row = document.createElement('div');
+        row.className = 'option-row';
+        const zoomBtn = document.createElement('button');
+        zoomBtn.type = 'button';
+        zoomBtn.className = 'option-zoom-btn';
+        zoomBtn.setAttribute('title', `Perbesar gambar opsi ${letter}`);
+        zoomBtn.setAttribute('aria-label', `Perbesar gambar opsi ${letter}`);
+        zoomBtn.appendChild(createZoomIconSvg());
+        zoomBtn.addEventListener('click', () => {
+          const firstImg = label.querySelector('.quiz-media-img');
+          if (firstImg) {
+            openImageLightbox(firstImg.getAttribute('src'), firstImg.getAttribute('alt') || `Gambar opsi ${letter}`, zoomBtn);
+          }
+        });
+        row.append(btn, zoomBtn);
+        el.optionsContainer.appendChild(row);
+      } else {
+        el.optionsContainer.appendChild(btn);
+      }
+    });
   }
 
-  // 3. Single & True/False
-  item.options.forEach((optionText, index) => {
-    const optHtml = getOptionDisplayHtml(item, index);
-    const optHasImg = containsImageTag(optHtml);
-    const optHasBlock = containsBlockTable(optHtml) || /<p\b/i.test(optHtml);
-    const letter = qType === 'true_false'
-      ? (matchTrueFalseWord(optionText) === true ? 'B' : (matchTrueFalseWord(optionText) === false ? 'S' : String(index + 1)))
-      : (CONFIG.OPTION_LABELS[index] || String(index + 1));
-
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = qType === 'true_false' ? 'option-btn option-tf' : 'option-btn';
-    btn.setAttribute('data-option-index', String(index));
-
-    const badge = document.createElement('span');
-    badge.className = 'option-badge';
-    badge.textContent = letter;
-
-    const label = document.createElement('span');
-    label.className = 'option-label';
-    setSafeHtml(label, optHtml, {
-      inlineMode: !optHasBlock,
-      paragraphBreak: 'single',
-      enhanceMedia: true,
-      insideOptionBtn: true
-    });
-
-    const mark = document.createElement('span');
-    mark.className = 'option-mark';
-    mark.setAttribute('aria-hidden', 'true');
-
-    btn.append(badge, label, mark);
-    btn.addEventListener('click', () => selectOption(index));
-
-    if (optHasImg) {
-      const row = document.createElement('div');
-      row.className = 'option-row';
-      const zoomBtn = document.createElement('button');
-      zoomBtn.type = 'button';
-      zoomBtn.className = 'option-zoom-btn';
-      zoomBtn.setAttribute('title', `Perbesar gambar opsi ${letter}`);
-      zoomBtn.setAttribute('aria-label', `Perbesar gambar opsi ${letter}`);
-      zoomBtn.appendChild(createZoomIconSvg());
-      zoomBtn.addEventListener('click', () => {
-        const firstImg = label.querySelector('.quiz-media-img');
-        if (firstImg) {
-          openImageLightbox(firstImg.getAttribute('src'), firstImg.getAttribute('alt') || `Gambar opsi ${letter}`, zoomBtn);
-        }
-      });
-      row.append(btn, zoomBtn);
-      el.optionsContainer.appendChild(row);
-    } else {
-      el.optionsContainer.appendChild(btn);
-    }
-  });
+  applyOptionVisuals(item, qs);
+  if (qs.isChecked && !isDeferred) {
+    renderFeedbackForChecked(item, qs);
+  }
+  updateTopBadges();
+  renderQuestionNavigator();
+  updateNavigationButtons();
 }
 
 function selectOption(payload) {
@@ -613,13 +977,70 @@ function selectOption(payload) {
   el.nextBtn.classList.remove('hidden');
 }
 
+function goPrevQuestion() {
+  if (state.navMode !== 'free') return;
+  if (state.currentIndex > 0) {
+    state.currentIndex -= 1;
+    renderCurrentQuestion();
+  }
+}
+
 function goNextQuestion() {
   if (state.currentIndex < state.sessionQuestions.length - 1) {
     state.currentIndex += 1;
     renderCurrentQuestion();
   } else {
-    showResults();
+    finishQuiz();
   }
+}
+
+function finishQuiz() {
+  const total = state.sessionQuestions.length;
+  const unansweredCount = state.questionStates.filter((qs) => !qs || !qs.isAnswered).length;
+  const flaggedCount = state.flaggedIndices.size;
+
+  if (state.navMode === 'free' && (unansweredCount > 0 || flaggedCount > 0)) {
+    const notes = [];
+    if (unansweredCount > 0) notes.push(`${unansweredCount} soal belum dijawab`);
+    if (flaggedCount > 0) notes.push(`${flaggedCount} soal masih ditandai ragu-ragu`);
+    const ok = window.confirm(`Masih ada ${notes.join(' dan ')}. Yakin ingin mengumpulkan dan melihat hasil sekarang?`);
+    if (!ok) return;
+  }
+
+  state.correctCount = 0;
+  state.answers = state.sessionQuestions.map((item, idx) => {
+    const qs = state.questionStates[idx] || createEmptyQuestionState();
+    const qType = getQuestionType(item);
+    const isCorrect = evaluateQuestionCorrectness(item, qs);
+    if (isCorrect) state.correctCount += 1;
+
+    const record = {
+      type: qType,
+      question: item.question,
+      questionHtml: item.questionHtml,
+      passage: item.passage,
+      passageHtml: item.passageHtml,
+      passageLabel: item.passageLabel,
+      options: item.options,
+      optionsHtml: item.optionsHtml,
+      answerIndex: item.answerIndex,
+      answerIndices: item.answerIndices,
+      acceptedAnswers: item.acceptedAnswers,
+      explanation: item.explanation,
+      explanationHtml: item.explanationHtml,
+      isCorrect
+    };
+    if (qType === 'short') {
+      record.chosenText = qs.chosenText || '';
+    } else if (qType === 'multiple') {
+      record.chosenIndices = qs.chosenIndices || [];
+    } else {
+      record.chosenIndex = qs.chosenIndex !== null && qs.chosenIndex !== undefined ? qs.chosenIndex : -1;
+    }
+    return record;
+  });
+
+  showResults();
 }
 
 function showResults() {
@@ -694,16 +1115,22 @@ function showResults() {
         card.appendChild(keyBox);
       }
     } else {
-      const chosenHtml = getOptionDisplayHtml(ans, ans.chosenIndex);
-      const chosenHasBlock = containsBlockTable(chosenHtml) || /<p\b/i.test(chosenHtml);
-      const yourAns = document.createElement(chosenHasBlock ? 'div' : 'p');
-      if (chosenHasBlock) yourAns.className = 'rich-block';
-      const chosenPrefix = qType === 'true_false'
-        ? 'Jawabanmu: '
-        : `Jawabanmu: ${CONFIG.OPTION_LABELS[ans.chosenIndex] || ''}. `;
-      appendRichContent(yourAns, chosenHtml, { prefixText: chosenPrefix });
-      yourAns.appendChild(document.createTextNode(statusSuffix));
-      card.appendChild(yourAns);
+      if (!Number.isInteger(ans.chosenIndex) || ans.chosenIndex < 0) {
+        const yourAns = document.createElement('p');
+        yourAns.textContent = `Jawabanmu: (Tidak dijawab)${statusSuffix}`;
+        card.appendChild(yourAns);
+      } else {
+        const chosenHtml = getOptionDisplayHtml(ans, ans.chosenIndex);
+        const chosenHasBlock = containsBlockTable(chosenHtml) || /<p\b/i.test(chosenHtml);
+        const yourAns = document.createElement(chosenHasBlock ? 'div' : 'p');
+        if (chosenHasBlock) yourAns.className = 'rich-block';
+        const chosenPrefix = qType === 'true_false'
+          ? 'Jawabanmu: '
+          : `Jawabanmu: ${CONFIG.OPTION_LABELS[ans.chosenIndex] || ''}. `;
+        appendRichContent(yourAns, chosenHtml, { prefixText: chosenPrefix });
+        yourAns.appendChild(document.createTextNode(statusSuffix));
+        card.appendChild(yourAns);
+      }
 
       if (!ans.isCorrect) {
         const correctHtml = getOptionDisplayHtml(ans, ans.answerIndex);

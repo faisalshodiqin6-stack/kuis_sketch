@@ -235,3 +235,141 @@
   font-family: var(--font-title);
   font-size: 1.05rem;
 }
+
+/* === PENGATURAN MODE KUIS (NAVIGASI & KOREKSI) === */
+.quiz-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin-top: 12px;
+}
+
+.quiz-mode-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.quiz-mode-select {
+  padding: 8px 12px;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 10px 14px 12px 10px / 12px 10px 14px 10px;
+  box-shadow: 2px 2px 0 var(--shadow);
+  cursor: pointer;
+}
+
+/* === TOMBOL TANDAI / RAGU-RAGU === */
+.flag-btn.is-flagged {
+  background: var(--yellow) !important;
+  color: var(--btn-ink) !important;
+  border-color: var(--ink) !important;
+  box-shadow: 3px 3px 0 var(--shadow);
+}
+
+/* === PANEL NAVIGATOR NOMOR SOAL (FREE NAVIGATION) === */
+.question-nav-panel {
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: var(--surface-soft);
+  border: 2.5px solid var(--ink);
+  border-radius: 14px 18px 12px 16px / 12px 16px 14px 18px;
+}
+
+.question-nav-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.question-nav-legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--ink-muted, var(--ink));
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 4px;
+  border: 2px solid var(--ink);
+  margin-right: 2px;
+  vertical-align: middle;
+}
+
+.legend-dot.dot-answered { background: var(--mint-soft); border-color: var(--mint-dark); }
+.legend-dot.dot-flagged { background: var(--yellow); border-color: var(--ink); }
+.legend-dot.dot-empty { background: var(--paper); border-color: var(--ink); }
+
+.question-nav-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+  gap: 8px;
+}
+
+.nav-num-btn {
+  height: 36px;
+  padding: 0;
+  font-family: var(--font-title);
+  font-size: 0.95rem;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 10px 12px 9px 11px / 11px 9px 12px 10px;
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.nav-num-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 2px 2px 0 var(--shadow);
+}
+
+.nav-num-btn.is-answered {
+  background: var(--mint-soft);
+  border-color: var(--mint-dark);
+}
+
+.nav-num-btn.is-flagged {
+  background: var(--yellow) !important;
+  color: var(--btn-ink) !important;
+  border-color: var(--ink) !important;
+}
+
+.nav-num-btn.is-current {
+  outline: 3px solid var(--pink-dark);
+  outline-offset: 2px;
+  transform: scale(1.06);
+}
+
+/* === PILIHAN TERPILIH (SEBELUM DICEK / DEFERRED MODE) === */
+.option-btn.option-selected {
+  background: var(--blue) !important;
+  color: var(--btn-ink) !important;
+  border-color: var(--ink) !important;
+  box-shadow: 3px 3px 0 var(--shadow) !important;
+}
+
+/* === BARIS TOMBOL AKSI KUIS === */
+.quiz-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.quiz-action-row #prev-btn {
+  margin-right: auto;
+}
