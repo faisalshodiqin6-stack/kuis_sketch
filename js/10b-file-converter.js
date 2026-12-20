@@ -336,6 +336,15 @@ async function extractHtmlFromPdf(file) {
       return { html: outHtml, inlineCropCount };
     }
 
+    // Cek apakah ada gambar diagram di BAGIAN ATAS halaman (mis. soal berakhir di halaman sebelumnya
+    // dan diagram segitiga berada di awal halaman baru sebelum opsi A).
+    if (p > 1 && lines.length > 0 && lines[0].topPx > 50 * (renderScale / 1.6)) {
+      if (hasNonWhiteInkInBand(pageCanvas, 8, lines[0].topPx - 6, 0, pageCanvas.width)) {
+        const topFigUrl = cropCanvasBandToJpeg(pageCanvas, 4, lines[0].topPx - 4, 0, pageCanvas.width, { skipDividerBar: true });
+        if (topFigUrl) htmlBlocks.push(`<p><img src="${topFigUrl}" alt="Gambar soal" /></p>`);
+      }
+    }
+
     for (let i = 0; i < lines.length; i += 1) {
       const line = lines[i];
       const prevLine = i > 0 ? lines[i - 1] : null;
