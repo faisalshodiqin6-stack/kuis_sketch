@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://kuis-sketch.vercel.app/sitemap.xml
+Sitemap: https://kuis-note.vercel.app/sitemap.xml
