@@ -875,7 +875,7 @@ function downloadValidatorDraftAsDocx() {
     showValidatorStatus('Belum ada soal di pratinjau untuk diekspor ke .docx.', 'error');
     return;
   }
-  const title = (state.validatorDraft.title || 'Kuis Sketch').trim();
+  const title = (state.validatorDraft.title || 'Kuis Note').trim();
   const lines = draftQuestionsToPlainLines(state.validatorDraft.items);
   const blob = buildDocxBlobFromLines(lines, title);
   const safeName = title.toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '') || 'kuis-sketch';

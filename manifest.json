@@ -1,6 +1,6 @@
 {
-  "name": "Kuis Sketch",
-  "short_name": "Kuis Sketch",
+  "name": "Kuis Note",
+  "short_name": "Kuis Note",
   "description": "Aplikasi kuis bergaya buku sketsa dengan validator DOCX, draf otomatis, impor soal multi-tipe (PG, PG Kompleks, Benar/Salah, Isian Singkat), bacaan, gambar, tabel, dan penyimpanan IndexedDB.",
   "start_url": "./index.html",
   "scope": "./",

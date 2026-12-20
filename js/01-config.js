@@ -315,7 +315,7 @@ const ROUTE_META = {
   peta: {
     title: 'Peta Situs',
     pattern: 'Navigasi Footer',
-    desc: 'Ringkasan seluruh struktur navigasi Kuis Sketch agar mudah ditinjau.',
+    desc: 'Ringkasan seluruh struktur navigasi Kuis Note agar mudah ditinjau.',
     breadcrumbs: [
       { label: 'Beranda', route: 'home' },
       { label: 'Peta Situs', route: 'peta' }
