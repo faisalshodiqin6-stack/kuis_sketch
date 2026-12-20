@@ -11,6 +11,8 @@
 
 const MAX_BASE64_LENGTH = 2_500_000;
 const ALLOWED_MIME_RE = /^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=\s]+)$/i;
+const GEMINI_TIMEOUT_MS = 12_000;
+let cachedWorkingModel = '';
 
 const OCR_PROMPT = [
   'Kamu adalah OCR rumus dan lambang matematika yang sangat teliti.',
@@ -65,45 +67,72 @@ module.exports = async function handler(req, res) {
     }
 
     const customModel = (process.env.GEMINI_MODEL || '').trim();
+    const defaultList = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
     const initialCandidates = customModel
       ? [customModel]
-      : ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-flash-latest'];
+      : (cachedWorkingModel ? [cachedWorkingModel, ...defaultList.filter((m) => m !== cachedWorkingModel)] : defaultList);
 
     const triedModels = new Set();
     let lastStatus = 502;
     let lastDetail = 'Tidak ada model yang merespons.';
     let geminiData = null;
 
+    async function fetchWithTimeout(url, options, timeoutMs = GEMINI_TIMEOUT_MS) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     async function tryModel(model) {
       if (!model || triedModels.has(model)) return false;
       triedModels.add(model);
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const geminiRes = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                { text: OCR_PROMPT },
-                {
-                  inlineData: {
-                    mimeType,
-                    data: base64Data
+      const generationConfig = {
+        temperature: 0,
+        maxOutputTokens: 160
+      };
+      // Matikan thinking untuk gemini-2.5 agar OCR rumus jauh lebih cepat
+      if (/^gemini-2\.5-/i.test(model)) {
+        generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      }
+
+      let geminiRes;
+      try {
+        geminiRes = await fetchWithTimeout(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [
+              {
+                role: 'user',
+                parts: [
+                  { text: OCR_PROMPT },
+                  {
+                    inlineData: {
+                      mimeType,
+                      data: base64Data
+                    }
                   }
-                }
-              ]
-            }
-          ],
-          generationConfig: {
-            temperature: 0,
-            maxOutputTokens: 160
-          }
-        })
-      });
+                ]
+              }
+            ],
+            generationConfig
+          })
+        });
+      } catch (fetchErr) {
+        lastStatus = 504;
+        lastDetail = fetchErr && fetchErr.name === 'AbortError'
+          ? `Timeout memanggil model ${model} (${GEMINI_TIMEOUT_MS / 1000}s).`
+          : (fetchErr && fetchErr.message) || 'Koneksi ke Gemini gagal.';
+        return false;
+      }
 
       if (geminiRes.ok) {
+        cachedWorkingModel = model;
         geminiData = await geminiRes.json();
         return true;
       }

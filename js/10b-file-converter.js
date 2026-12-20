@@ -740,11 +740,26 @@ function downloadValidatorDraftAsDocx() {
 /* ---------- Pindai Gambar Rumus → Teks Lambang via Vercel AI Vision ---------- */
 
 async function ocrMathImageViaApi(dataUrl) {
-  const res = await fetch('/api/ocr-math', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ imageDataUrl: dataUrl })
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 18000);
+  let res;
+  try {
+    res = await fetch('/api/ocr-math', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ imageDataUrl: dataUrl }),
+      signal: controller.signal
+    });
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      const timeoutErr = new Error('Waktu tunggu pemindaian habis (timeout 18 detik).');
+      timeoutErr.status = 504;
+      throw timeoutErr;
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
   let payload = null;
   try {
     payload = await res.json();
@@ -813,42 +828,62 @@ async function scanDraftMathImagesWithAI() {
     btn.textContent = 'Memindai...';
   }
 
+  let done = 0;
   let converted = 0;
   let diagrams = 0;
   let failed = 0;
   let fatalErrorMsg = '';
+  let aborted = false;
+  const CONCURRENCY = 4;
 
   try {
-    for (let i = 0; i < tasks.length; i += 1) {
-      const task = tasks[i];
-      showValidatorStatus(`Memindai rumus dengan AI (${i + 1} / ${tasks.length})...`, 'success');
-      try {
-        const result = await ocrMathImageViaApi(task.src);
-        if (result && !result.isDiagram && result.text) {
-          const item = state.validatorDraft.items[task.itemIdx];
-          if (item) {
-            if (task.field === 'question') {
-              item.questionHtml = replaceImageSrcWithTextInHtml(item.questionHtml, task.src, result.text);
-              item.question = htmlToPlainText(item.questionHtml);
-            } else if (task.field === 'option' && task.optIdx >= 0) {
-              item.optionsHtml[task.optIdx] = replaceImageSrcWithTextInHtml(item.optionsHtml[task.optIdx], task.src, result.text);
-              item.options[task.optIdx] = htmlToPlainText(item.optionsHtml[task.optIdx]);
+    let cursor = 0;
+    async function worker() {
+      while (!aborted && cursor < tasks.length) {
+        const myIdx = cursor;
+        cursor += 1;
+        const task = tasks[myIdx];
+        try {
+          const result = await ocrMathImageViaApi(task.src);
+          if (result && !result.isDiagram && result.text) {
+            const item = state.validatorDraft.items[task.itemIdx];
+            if (item) {
+              if (task.field === 'question') {
+                item.questionHtml = replaceImageSrcWithTextInHtml(item.questionHtml, task.src, result.text);
+                item.question = htmlToPlainText(item.questionHtml);
+              } else if (task.field === 'option' && task.optIdx >= 0) {
+                item.optionsHtml[task.optIdx] = replaceImageSrcWithTextInHtml(item.optionsHtml[task.optIdx], task.src, result.text);
+                item.options[task.optIdx] = htmlToPlainText(item.optionsHtml[task.optIdx]);
+              }
+              converted += 1;
             }
-            converted += 1;
+          } else {
+            diagrams += 1;
           }
-        } else {
-          diagrams += 1;
-        }
-      } catch (err) {
-        failed += 1;
-        if (err && [400, 401, 403, 404, 429, 502, 503].includes(err.status)) {
-          fatalErrorMsg = err.status === 404
-            ? 'Fitur Pindai Rumus (AI) membutuhkan endpoint /api/ocr-math di Vercel (tidak tersedia di server statis lokal python -m http.server).'
-            : err.message;
-          break;
+        } catch (err) {
+          failed += 1;
+          if (err && [400, 401, 403, 404, 429, 502, 503].includes(err.status)) {
+            aborted = true;
+            fatalErrorMsg = err.status === 404
+              ? 'Fitur Pindai Rumus (AI) membutuhkan endpoint /api/ocr-math di Vercel (tidak tersedia di server statis lokal python -m http.server).'
+              : err.message;
+            break;
+          }
+        } finally {
+          done += 1;
+          if (!aborted) {
+            showValidatorStatus(`Memindai rumus dengan AI (${done} / ${tasks.length})...`, 'success');
+          }
         }
       }
     }
+
+    showValidatorStatus(`Memindai rumus dengan AI (0 / ${tasks.length})...`, 'success');
+    const workers = [];
+    for (let w = 0; w < Math.min(CONCURRENCY, tasks.length); w += 1) {
+      workers.push(worker());
+    }
+    await Promise.all(workers);
 
     if (converted > 0) {
       state.hasUserMutatedDraft = true;
