@@ -13,7 +13,7 @@ const MAX_BASE64_LENGTH = 2_500_000;
 const ALLOWED_MIME_RE = /^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=\s]+)$/i;
 const GEMINI_TIMEOUT_MS = 25_000;
 let cachedWorkingModel = '';
-const deadModels = new Set();
+let cachedAvailableModels = [];
 
 const OCR_PROMPT = [
   'Kamu adalah OCR rumus dan lambang matematika yang sangat teliti.',
@@ -69,9 +69,6 @@ module.exports = async function handler(req, res) {
 
     const customModel = (process.env.GEMINI_MODEL || '').trim();
     const defaultList = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
-    const initialCandidates = customModel
-      ? [customModel]
-      : (cachedWorkingModel ? [cachedWorkingModel, ...defaultList.filter((m) => m !== cachedWorkingModel)] : defaultList);
 
     const triedModels = new Set();
     let lastStatus = 502;
@@ -89,7 +86,7 @@ module.exports = async function handler(req, res) {
     }
 
     async function tryModel(model) {
-      if (!model || triedModels.has(model) || deadModels.has(model)) return false;
+      if (!model || triedModels.has(model)) return false;
       triedModels.add(model);
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const generationConfig = {
@@ -138,9 +135,6 @@ module.exports = async function handler(req, res) {
         return true;
       }
 
-      if (geminiRes.status === 404) {
-        deadModels.add(model);
-      }
       lastStatus = geminiRes.status;
       try {
         const errJson = await geminiRes.json();
@@ -153,36 +147,51 @@ module.exports = async function handler(req, res) {
       return false;
     }
 
-    for (const model of initialCandidates) {
+    async function discoverModels() {
+      const listRes = await fetchWithTimeout(
+        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
+        {},
+        8000
+      );
+      if (!listRes.ok) {
+        lastStatus = listRes.status;
+        lastDetail = `ListModels gagal (HTTP ${listRes.status}).`;
+        return [];
+      }
+      const listJson = await listRes.json();
+      const available = (listJson.models || [])
+        .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+        .map((m) => String(m.name || '').replace(/^models\//, ''))
+        .filter((name) => /^gemini-/i.test(name) && !/(?:embedding|imagen|veo|tts|audio|live|aqa|robotics|computer-use)/i.test(name));
+      // Prioritaskan model flash & flash-lite
+      available.sort((a, b) => {
+        const score = (n) => (n.includes('flash') ? 0 : 1) + (n.includes('lite') ? -0.25 : 0);
+        return score(a) - score(b);
+      });
+      return available;
+    }
+
+    const candidates = customModel
+      ? [customModel]
+      : (cachedWorkingModel
+          ? [cachedWorkingModel, ...cachedAvailableModels.filter((m) => m !== cachedWorkingModel)]
+          : (cachedAvailableModels.length > 0 ? cachedAvailableModels : defaultList));
+
+    for (const model of candidates.slice(0, 5)) {
       const ok = await tryModel(model);
       if (ok) break;
-      // Lanjut coba model lain bila 404 (tidak ada) atau 503/504 (sedang padat/timeout).
-      // Hentikan segera untuk error auth/invalid key (400/401/403) atau quota habis (429).
       if (lastStatus !== 404 && lastStatus !== 503 && lastStatus !== 504) {
         break;
       }
     }
 
-    // Jika semua model default mengembalikan 404 atau 503/504, tanyakan daftar model aktif ke API key ini
+    // Jika belum berhasil dan bukan error auth/quota, segarkan daftar model langsung dari ListModels
     if (!geminiData && (lastStatus === 404 || lastStatus === 503 || lastStatus === 504) && !customModel) {
       try {
-        const listRes = await fetchWithTimeout(
-          `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
-          {},
-          8000
-        );
-        if (listRes.ok) {
-          const listJson = await listRes.json();
-          const available = (listJson.models || [])
-            .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
-            .map((m) => String(m.name || '').replace(/^models\//, ''))
-            .filter((name) => /^gemini-/i.test(name) && !/(?:embedding|imagen|veo|tts|audio|live|aqa)/i.test(name));
-          // Prioritaskan model flash & flash-lite
-          available.sort((a, b) => {
-            const score = (n) => (n.includes('flash') ? 0 : 1) + (n.includes('lite') ? -0.25 : 0);
-            return score(a) - score(b);
-          });
-          for (const model of available.slice(0, 6)) {
+        const discovered = await discoverModels();
+        if (discovered.length > 0) {
+          cachedAvailableModels = discovered;
+          for (const model of discovered.slice(0, 6)) {
             const ok = await tryModel(model);
             if (ok) break;
             if (lastStatus !== 404 && lastStatus !== 503 && lastStatus !== 504) break;
@@ -190,6 +199,9 @@ module.exports = async function handler(req, res) {
         }
       } catch (listErr) {
         console.error('ListModels fallback error:', listErr);
+        if (triedModels.size === 0) {
+          lastDetail = (listErr && listErr.message) || 'Gagal memuat daftar model Gemini.';
+        }
       }
     }
 
