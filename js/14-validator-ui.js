@@ -11,8 +11,8 @@ function renderValidatorView() {
   }
 
   el.validatorFileMeta.textContent = draft.fileName
-    ? `Sumber pratinjau: "${draft.fileName}" — belum aktif sampai kamu menekan "Simpan & Mulai Kuis".`
-    : 'Pratinjau salinan kuis aktif — perubahan baru berlaku setelah menekan "Simpan & Mulai Kuis".';
+    ? `Sumber pratinjau: "${draft.fileName}" — belum tersimpan sampai kamu menekan "Simpan ke Bank Soal".`
+    : 'Pratinjau salinan kuis aktif — perubahan baru tersimpan setelah menekan "Simpan ke Bank Soal".';
 
   if (el.validatorTitleInput.value !== draft.title) {
     el.validatorTitleInput.value = draft.title;
@@ -692,36 +692,63 @@ async function commitValidatorDraftAndStart() {
   const cleanQuestions = validItems.map((item) => finalizeDraftQuestion(item));
   const nextTitle = (el.validatorTitleInput.value || '').trim() || draft.title || 'Kuis Impor DOCX';
 
-  state.hasUserMutatedQuiz = true;
-  state.hasUserMutatedDraft = true;
-  state.quiz = {
-    title: nextTitle,
-    isCustom: true,
-    questions: cleanQuestions
-  };
+  el.validatorSaveStartBtn.disabled = true;
+  showValidatorStatus('Menyimpan kuis ke Bank Soal...', 'success');
 
-  await saveQuiz(state.quiz);
-  let bankResult = null;
-  if (typeof addQuizToBank === 'function') {
-    bankResult = await addQuizToBank(state.quiz);
-  }
-  await clearValidatorDraft();
-  state.validatorDraft = null;
-  state.validatorExpandedIds = new Set();
-  renderHomeInfo();
-  renderValidatorView();
+  try {
+    state.hasUserMutatedQuiz = true;
+    state.hasUserMutatedDraft = true;
+    state.quiz = {
+      title: nextTitle,
+      isCustom: true,
+      questions: cleanQuestions
+    };
 
-  let msg = `Kuis "${nextTitle}" (${cleanQuestions.length} soal valid) berhasil disimpan ke Bank Soal!`;
-  if (invalidCount > 0) {
-    msg += ` (${invalidCount} blok belum lengkap dilewati.)`;
-  }
-  if (bankResult && bankResult.storage && bankResult.storage.backend === 'memory') {
-    msg += ' Catatan: browser membatasi penyimpanan lokal.';
-  } else if (bankResult && bankResult.storage && bankResult.storage.backend === 'localStorage') {
-    msg += ' Tersimpan di localStorage.';
-  }
-  showValidatorStatus(msg, 'success');
-  if (el.validatorGoBankBtn) {
-    el.validatorGoBankBtn.classList.remove('hidden');
+    try {
+      await saveQuiz(state.quiz);
+    } catch (saveErr) {
+      console.warn('saveQuiz gagal, tetap melanjutkan simpan ke Bank Soal:', saveErr);
+    }
+
+    let bankResult = null;
+    if (typeof addQuizToBank === 'function') {
+      bankResult = await addQuizToBank(state.quiz);
+    } else {
+      throw new Error('Modul Bank Soal (17-bank-soal.js) belum termuat. Silakan tekan Ctrl+Shift+R.');
+    }
+
+    try {
+      await clearValidatorDraft();
+    } catch (clrErr) {
+      console.warn('clearValidatorDraft gagal:', clrErr);
+    }
+
+    state.validatorDraft = null;
+    state.validatorExpandedIds = new Set();
+    renderHomeInfo();
+    renderValidatorView();
+
+    let msg = `Kuis "${nextTitle}" (${cleanQuestions.length} soal valid) berhasil disimpan ke Bank Soal!`;
+    if (invalidCount > 0) {
+      msg += ` (${invalidCount} blok belum lengkap dilewati.)`;
+    }
+    if (bankResult && bankResult.storage && bankResult.storage.backend === 'memory') {
+      msg += ' Catatan: browser membatasi penyimpanan lokal.';
+    } else if (bankResult && bankResult.storage && bankResult.storage.backend === 'localStorage') {
+      msg += ' Tersimpan di localStorage.';
+    }
+    showValidatorStatus(msg, 'success');
+    if (el.validatorGoBankBtn) {
+      el.validatorGoBankBtn.classList.remove('hidden');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (err) {
+    console.error('Gagal menyimpan ke Bank Soal:', err);
+    el.validatorSaveStartBtn.disabled = false;
+    showValidatorStatus(
+      `Gagal menyimpan ke Bank Soal: ${(err && err.message) || 'Terjadi kesalahan.'}`,
+      'error'
+    );
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }
