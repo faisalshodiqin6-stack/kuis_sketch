@@ -861,13 +861,41 @@ async function scanDraftMathImagesWithAI() {
             diagrams += 1;
           }
         } catch (err) {
+          // Jangan batalkan seluruh batch jika hanya 503/504 sementara — coba ulang 1 kali setelah jeda singkat
+          if (err && (err.status === 503 || err.status === 504)) {
+            try {
+              await new Promise((r) => setTimeout(r, 1200));
+              const retryResult = await ocrMathImageViaApi(task.src);
+              if (retryResult && !retryResult.isDiagram && retryResult.text) {
+                const item = state.validatorDraft.items[task.itemIdx];
+                if (item) {
+                  if (task.field === 'question') {
+                    item.questionHtml = replaceImageSrcWithTextInHtml(item.questionHtml, task.src, retryResult.text);
+                    item.question = htmlToPlainText(item.questionHtml);
+                  } else if (task.field === 'option' && task.optIdx >= 0) {
+                    item.optionsHtml[task.optIdx] = replaceImageSrcWithTextInHtml(item.optionsHtml[task.optIdx], task.src, retryResult.text);
+                    item.options[task.optIdx] = htmlToPlainText(item.optionsHtml[task.optIdx]);
+                  }
+                  converted += 1;
+                }
+              } else {
+                diagrams += 1;
+              }
+              continue;
+            } catch (retryErr) {
+              err = retryErr;
+            }
+          }
           failed += 1;
-          if (err && [400, 401, 403, 404, 429, 502, 503].includes(err.status)) {
+          if (err && [400, 401, 403, 404, 429, 502].includes(err.status)) {
             aborted = true;
             fatalErrorMsg = err.status === 404
               ? 'Fitur Pindai Rumus (AI) membutuhkan endpoint /api/ocr-math di Vercel (tidak tersedia di server statis lokal python -m http.server).'
               : err.message;
             break;
+          }
+          if (!fatalErrorMsg && err && err.message) {
+            fatalErrorMsg = err.message;
           }
         } finally {
           done += 1;

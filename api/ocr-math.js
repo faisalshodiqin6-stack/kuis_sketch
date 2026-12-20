@@ -155,29 +155,37 @@ module.exports = async function handler(req, res) {
 
     for (const model of initialCandidates) {
       const ok = await tryModel(model);
-      if (ok || (lastStatus !== 404 && lastStatus !== 400)) {
+      if (ok) break;
+      // Lanjut coba model lain bila 404 (tidak ada) atau 503/504 (sedang padat/timeout).
+      // Hentikan segera untuk error auth/invalid key (400/401/403) atau quota habis (429).
+      if (lastStatus !== 404 && lastStatus !== 503 && lastStatus !== 504) {
         break;
       }
     }
 
-    // Jika semua model default mengembalikan 404, tanyakan langsung daftar model aktif ke API key ini
-    if (!geminiData && lastStatus === 404 && !customModel) {
+    // Jika semua model default mengembalikan 404 atau 503/504, tanyakan daftar model aktif ke API key ini
+    if (!geminiData && (lastStatus === 404 || lastStatus === 503 || lastStatus === 504) && !customModel) {
       try {
-        const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+        const listRes = await fetchWithTimeout(
+          `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
+          {},
+          8000
+        );
         if (listRes.ok) {
           const listJson = await listRes.json();
           const available = (listJson.models || [])
             .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
             .map((m) => String(m.name || '').replace(/^models\//, ''))
             .filter((name) => /^gemini-/i.test(name) && !/(?:embedding|imagen|veo|tts|audio|live|aqa)/i.test(name));
-          // Prioritaskan model flash terbaru
+          // Prioritaskan model flash & flash-lite
           available.sort((a, b) => {
-            const score = (n) => (n.includes('flash') ? 0 : 1) + (n.includes('lite') ? 0.5 : 0);
+            const score = (n) => (n.includes('flash') ? 0 : 1) + (n.includes('lite') ? -0.25 : 0);
             return score(a) - score(b);
           });
-          for (const model of available.slice(0, 5)) {
+          for (const model of available.slice(0, 6)) {
             const ok = await tryModel(model);
-            if (ok || lastStatus !== 404) break;
+            if (ok) break;
+            if (lastStatus !== 404 && lastStatus !== 503 && lastStatus !== 504) break;
           }
         }
       } catch (listErr) {
@@ -186,7 +194,7 @@ module.exports = async function handler(req, res) {
     }
 
     if (!geminiData) {
-      const clientStatus = lastStatus === 429 ? 429 : (lastStatus === 401 || lastStatus === 403 ? 403 : 502);
+      const clientStatus = lastStatus === 429 ? 429 : (lastStatus === 503 || lastStatus === 504 ? lastStatus : (lastStatus === 401 || lastStatus === 403 ? 403 : 502));
       return res.status(clientStatus).json({
         error: `Gemini API gagal (${lastStatus}): ${lastDetail}`
       });
