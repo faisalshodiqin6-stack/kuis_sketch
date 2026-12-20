@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kuis-sketch-v6-4-27-modular';
+const CACHE_NAME = 'kuis-sketch-v6-4-28-modular';
 const APP_SHELL = [
   './',
   './index.html',
