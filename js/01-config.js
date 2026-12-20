@@ -59,6 +59,7 @@ const CONFIG = {
     /^(?:bagian|section|bab)\s+[ivx\d]+\b/i,
     /^(?:i|ii|iii|iv|v)\.\s*(?:pilihan\s+ganda|soal\s+pilihan|uraian|essay|esai)/i,
     /^(?:soal\s+)?pilihan\s+ganda\b/i,
+    /^(?:multiple\s+choice|true\s*\/?\s*false|short\s+answer|essay)\s*$/i,
     /^[_\-=*~.]{4,}$/
   ]
 };

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kuis-sketch-v6-4-8-modular';
+const CACHE_NAME = 'kuis-sketch-v6-4-11-modular';
 const APP_SHELL = [
   './',
   './index.html',
@@ -69,6 +69,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const reqUrl = new URL(request.url);
   if (reqUrl.protocol !== 'http:' && reqUrl.protocol !== 'https:') return;
+  if (reqUrl.origin === self.location.origin && reqUrl.pathname.startsWith('/api/')) return;
 
   // HTML, JS, dan CSS milik aplikasi: utamakan jaringan agar pembaruan kode langsung aktif,
   // fallback ke cache saat offline.

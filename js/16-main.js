@@ -234,6 +234,9 @@ function setupEvents() {
   });
 
   el.validatorHomeBtn.addEventListener('click', () => navigateTo('home'));
+  if (el.validatorOcrMathBtn) {
+    el.validatorOcrMathBtn.addEventListener('click', scanDraftMathImagesWithAI);
+  }
   el.validatorDownloadDocxBtn.addEventListener('click', downloadValidatorDraftAsDocx);
   el.validatorDiscardBtn.addEventListener('click', discardValidatorDraft);
   el.validatorSaveStartBtn.addEventListener('click', commitValidatorDraftAndStart);

@@ -54,44 +54,319 @@ function ensurePdfJsLoaded() {
 
 /* ---------- Ekstraktor tiap format ---------- */
 
-async function extractTextFromPdf(file) {
+function cropCanvasBandToJpeg(srcCanvas, yTopPx, yBottomPx, xLeftPx = 0, xRightPx = srcCanvas.width, opts = {}) {
+  const padY = Number.isFinite(opts.padY) ? opts.padY : 4;
+  const padX = Number.isFinite(opts.padX) ? opts.padX : 4;
+  const trimPad = Number.isFinite(opts.trimPad) ? opts.trimPad : 6;
+  const sy = Math.max(0, Math.floor(yTopPx - padY));
+  const ey = Math.min(srcCanvas.height, Math.ceil(yBottomPx + padY));
+  const sx = Math.max(0, Math.floor(xLeftPx - padX));
+  const ex = Math.min(srcCanvas.width, Math.ceil(xRightPx + padX));
+  const sw = ex - sx;
+  const sh = ey - sy;
+  if (sw < 12 || sh < 12) return '';
+
+  const srcCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
+  const imgData = srcCtx.getImageData(sx, sy, sw, sh);
+  const d = imgData.data;
+
+  // Cari batas non-putih agar potongan gambar rapat & rapi (bebas margin kosong berlebih)
+  let minX = sw;
+  let minY = sh;
+  let maxX = -1;
+  let maxY = -1;
+  for (let y = 0; y < sh; y += 1) {
+    const rowOff = y * sw * 4;
+    for (let x = 0; x < sw; x += 1) {
+      const idx = rowOff + x * 4;
+      // Anggap bukan putih jika salah satu channel < 238
+      if (d[idx] < 238 || d[idx + 1] < 238 || d[idx + 2] < 238) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (maxX === -1 || maxY === -1) return '';
+
+  const tx = Math.max(0, minX - trimPad);
+  const ty = Math.max(0, minY - trimPad);
+  const tw = Math.min(sw - tx, (maxX - minX + 1) + trimPad * 2);
+  const th = Math.min(sh - ty, (maxY - minY + 1) + trimPad * 2);
+  if (tw < 8 || th < 8) return '';
+
+  // Batasi lebar maksimum sesuai konfigurasi gambar agar ringan di IndexedDB
+  const maxW = (typeof CONFIG !== 'undefined' && CONFIG.IMAGE_MAX_DIM) ? CONFIG.IMAGE_MAX_DIM : 960;
+  const scale = tw > maxW ? maxW / tw : 1;
+  const outW = Math.max(1, Math.round(tw * scale));
+  const outH = Math.max(1, Math.round(th * scale));
+
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = outW;
+  outCanvas.height = outH;
+  const outCtx = outCanvas.getContext('2d');
+  outCtx.fillStyle = '#FFFFFF';
+  outCtx.fillRect(0, 0, outW, outH);
+  outCtx.drawImage(srcCanvas, sx + tx, sy + ty, tw, th, 0, 0, outW, outH);
+
+  const quality = (typeof CONFIG !== 'undefined' && CONFIG.IMAGE_JPEG_QUALITY) ? CONFIG.IMAGE_JPEG_QUALITY : 0.78;
+  return outCanvas.toDataURL('image/jpeg', quality);
+}
+
+function hasNonWhiteInkInBand(srcCanvas, yTopPx, yBottomPx, xLeftPx = 0, xRightPx = srcCanvas.width) {
+  const sy = Math.max(0, Math.floor(yTopPx));
+  const ey = Math.min(srcCanvas.height, Math.ceil(yBottomPx));
+  const sx = Math.max(0, Math.floor(xLeftPx));
+  const ex = Math.min(srcCanvas.width, Math.ceil(xRightPx));
+  const sw = ex - sx;
+  const sh = ey - sy;
+  if (sw < 20 || sh < 18) return false;
+
+  const ctx = srcCanvas.getContext('2d', { willReadFrequently: true });
+  const data = ctx.getImageData(sx, sy, sw, sh).data;
+  let darkPixels = 0;
+  // Sampling langkah 2 piksel agar cepat
+  for (let y = 0; y < sh; y += 2) {
+    const rowOff = y * sw * 4;
+    for (let x = 0; x < sw; x += 2) {
+      const idx = rowOff + x * 4;
+      if (data[idx] < 225 || data[idx + 1] < 225 || data[idx + 2] < 225) {
+        darkPixels += 1;
+        if (darkPixels >= 35) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function stripPdfPtsSuffix(text) {
+  return String(text || '')
+    .replace(/\s+\bPTS\s*[:=]\s*\d+(?:[.,]\d+)?\s*$/i, '')
+    .trim();
+}
+
+function parsePdfBareOptionLine(text) {
+  const clean = String(text || '').trim();
+  // Format ber-tanda baca (A. ... / A) ...)
+  const punct = clean.match(/^(\*?)\s*([A-Ea-e])\s*[.)]\s*(.*)$/);
+  if (punct) {
+    return { letter: punct[2].toUpperCase(), body: punct[3].trim(), hasPunct: true };
+  }
+  // Format ExamView / Word tanpa titik: "A", "A  15°", "A Sisi PQ..."
+  const bare = clean.match(/^([A-E])(?:\s+(.*))?$/);
+  if (bare) {
+    return { letter: bare[1].toUpperCase(), body: (bare[2] || '').trim(), hasPunct: false };
+  }
+  return null;
+}
+
+function lineLooksLikeMissingMath(text) {
+  const t = String(text || '').trim();
+  if (!t) return false;
+  // Hanya cocokkan baris yang benar-benar kehilangan rumus (celah kosong / "sama dengan" tanpa rumus),
+  // hindari false positive seperti "240° jika dinyatakan dalam radian sama dengan ...".
+  return (
+    /^\d{1,3}[.)]\s+jika\b/i.test(t) ||
+    /\bdengan\s+(?:[.,;]|$)/i.test(t) && !/\bsama\s+dengan\b/i.test(t) ||
+    /\b(?:nilai|hasil|besar|panjang)\s+dari\s*(?:adalah|sama\s+dengan|[.,;:]|$)/i.test(t) ||
+    /\b(?:hasil|nilai)\s+dari\s+(?:operasi|bentuk|persamaan)\b[^=]{0,25}\badalah\b/i.test(t) ||
+    /^\s*adalah\s*(?:\.{2,}|…)/i.test(t) ||
+    /=\s*(?:[.,;]|dan\b|maka\b|$)/i.test(t) ||
+    /\bdiketahui\s+siku/i.test(t) ||
+    /\bsudut\s*\(/i.test(t)
+  );
+}
+
+async function extractHtmlFromPdf(file) {
   const ok = await ensurePdfJsLoaded();
   if (!ok) {
     throw new Error('Pustaka pembaca PDF (pdf.js) gagal dimuat. Sambungkan ke internet lalu coba lagi.');
   }
   const arrayBuffer = await file.arrayBuffer();
   const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-  const pageLines = [];
+  const htmlBlocks = [];
+  const renderScale = 1.6;
+  const expectedOptLetters = ['A', 'B', 'C', 'D', 'E'];
+  let inOptionBlock = false;
+  let nextExpectedOptIdx = 0;
 
   for (let p = 1; p <= pdf.numPages; p += 1) {
     const page = await pdf.getPage(p);
-    const textContent = await page.getTextContent();
-    const lines = [];
-    let currentLine = '';
-    let lastY = null;
+    const viewport = page.getViewport({ scale: renderScale });
 
+    // Render halaman ke canvas agar rumus & gambar diagram bisa dipotong otomatis
+    const pageCanvas = document.createElement('canvas');
+    pageCanvas.width = Math.ceil(viewport.width);
+    pageCanvas.height = Math.ceil(viewport.height);
+    const pageCtx = pageCanvas.getContext('2d');
+    pageCtx.fillStyle = '#FFFFFF';
+    pageCtx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+    await page.render({ canvasContext: pageCtx, viewport }).promise;
+
+    const textContent = await page.getTextContent();
+    // Kelompokkan item teks menjadi baris berdasarkan koordinat Y
+    const rawLines = [];
     for (const item of textContent.items) {
-      if (!('str' in item)) continue;
-      const y = Array.isArray(item.transform) ? Math.round(item.transform[5]) : null;
-      if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
-        if (currentLine.trim()) lines.push(currentLine.trim());
-        currentLine = item.str;
-      } else {
-        currentLine += (currentLine && !currentLine.endsWith(' ') && !item.str.startsWith(' ') ? ' ' : '') + item.str;
+      if (!('str' in item) || !item.str.trim()) continue;
+      const tx = viewport.transform;
+      // Konversi titik PDF ke koordinat piksel viewport
+      const pdfX = item.transform[4];
+      const pdfY = item.transform[5];
+      const ptH = Math.abs(item.height || item.transform[3] || 11);
+      const vx = tx[0] * pdfX + tx[2] * pdfY + tx[4];
+      const vy = tx[1] * pdfX + tx[3] * pdfY + tx[5];
+      const topPx = vy - ptH * renderScale;
+      const botPx = vy + 3 * renderScale;
+      const rightPx = vx + Math.max(0, (item.width || 0) * renderScale);
+
+      let line = rawLines.find((l) => Math.abs(l.vy - vy) <= 6 * renderScale);
+      if (!line) {
+        line = { vy, topPx, botPx, minX: vx, maxX: rightPx, items: [] };
+        rawLines.push(line);
       }
-      if (item.hasEOL) {
-        if (currentLine.trim()) lines.push(currentLine.trim());
-        currentLine = '';
-        lastY = null;
-      } else {
-        lastY = y;
+      line.items.push({ x: vx, rightX: rightPx, str: item.str });
+      line.topPx = Math.min(line.topPx, topPx);
+      line.botPx = Math.max(line.botPx, botPx);
+      line.minX = Math.min(line.minX, vx);
+      line.maxX = Math.max(line.maxX, rightPx);
+    }
+
+    rawLines.sort((a, b) => a.vy - b.vy);
+    const lines = rawLines.map((l) => {
+      l.items.sort((a, b) => a.x - b.x);
+      let text = '';
+      for (let i = 0; i < l.items.length; i += 1) {
+        const cur = l.items[i];
+        if (i > 0) {
+          const prev = l.items[i - 1];
+          const gap = cur.x - prev.rightX;
+          if (gap > 2 && !text.endsWith(' ') && !cur.str.startsWith(' ')) {
+            text += ' ';
+          }
+        }
+        text += cur.str;
+      }
+      return {
+        text: text.replace(/\s+/g, ' ').trim(),
+        topPx: l.topPx,
+        botPx: l.botPx,
+        minX: l.minX,
+        maxX: l.maxX
+      };
+    }).filter((l) => l.text);
+
+    for (let i = 0; i < lines.length; i += 1) {
+      const line = lines[i];
+      const prevLine = i > 0 ? lines[i - 1] : null;
+      const nextLine = i + 1 < lines.length ? lines[i + 1] : null;
+      const cleanNoPts = stripPdfPtsSuffix(line.text);
+
+      // Deteksi baris kunci jawaban (ANS: B   PTS: 1)
+      if (/^(?:kunci\s*jawaban|jawaban(?:\s*yang\s*benar)?|kunci|answer|ans)\s*[:=\-–—]/i.test(cleanNoPts)) {
+        inOptionBlock = false;
+        nextExpectedOptIdx = 0;
+        htmlBlocks.push(`<p>${escapeHtmlText(cleanNoPts)}</p>`);
+        continue;
+      }
+
+      // Deteksi awal soal bernomor baru (reset urutan opsi)
+      if (/^\d{1,3}\s*[.)]\s+/.test(cleanNoPts) && !/^[A-E]/.test(cleanNoPts)) {
+        inOptionBlock = false;
+        nextExpectedOptIdx = 0;
+        const missingMath = lineLooksLikeMissingMath(cleanNoPts);
+        if (missingMath) {
+          const cropEndY = nextLine ? Math.min(nextLine.topPx - 2, line.botPx + 42) : line.botPx + 42;
+          const cropUrl = cropCanvasBandToJpeg(pageCanvas, line.topPx - 14, cropEndY, 0, pageCanvas.width);
+          htmlBlocks.push(`<p>${escapeHtmlText(cleanNoPts)}</p>`);
+          if (cropUrl) htmlBlocks.push(`<p><img src="${cropUrl}" alt="Persamaan soal" /></p>`);
+        } else {
+          htmlBlocks.push(`<p>${escapeHtmlText(cleanNoPts)}</p>`);
+        }
+        // Cek apakah tepat di bawah baris soal terdapat gambar diagram/segitiga
+        if (nextLine && nextLine.topPx - line.botPx > 55) {
+          if (hasNonWhiteInkInBand(pageCanvas, line.botPx + 8, nextLine.topPx - 6, 0, pageCanvas.width)) {
+            const figUrl = cropCanvasBandToJpeg(pageCanvas, line.botPx + 4, nextLine.topPx - 4, 0, pageCanvas.width);
+            if (figUrl) htmlBlocks.push(`<p><img src="${figUrl}" alt="Gambar soal" /></p>`);
+          }
+        }
+        continue;
+      }
+
+      // Deteksi opsi A–E (mendukung ExamView tanpa titik/kurung maupun nilai berupa gambar rumus)
+      const opt = parsePdfBareOptionLine(cleanNoPts);
+      const isExpectedBareOpt =
+        opt &&
+        (opt.hasPunct ||
+          (opt.letter === 'A' && !inOptionBlock && (!opt.body || /^[\d\-+(]|sisi\b/i.test(opt.body) || (nextLine && /^B(?:\s|$|[.)])/.test(nextLine.text)))) ||
+          (inOptionBlock && opt.letter === expectedOptLetters[nextExpectedOptIdx]));
+
+      if (isExpectedBareOpt) {
+        inOptionBlock = true;
+        const optIdx = expectedOptLetters.indexOf(opt.letter);
+        nextExpectedOptIdx = optIdx >= 0 ? optIdx + 1 : nextExpectedOptIdx + 1;
+
+        if (opt.body) {
+          htmlBlocks.push(`<p>${escapeHtmlText(`${opt.letter}. ${opt.body}`)}</p>`);
+        } else {
+          // Nilai opsi tidak terbaca sebagai teks (biasanya gambar pecahan/akar/sudut!).
+          // Potong area ketat di sebelah kanan huruf opsi hingga tepat di atas baris opsi berikutnya
+          // agar tidak ikut memotong huruf opsi atau pecahan dari baris di atasnya.
+          const isPrevAnotherOpt = prevLine && parsePdfBareOptionLine(stripPdfPtsSuffix(prevLine.text)) !== null;
+          const safeTopFloor = prevLine ? prevLine.botPx + (isPrevAnotherOpt ? 18 : 6) : 0;
+          const cropTop = Math.max(safeTopFloor, line.topPx - 2);
+          const cropBot = nextLine
+            ? Math.max(cropTop + 18, nextLine.topPx - 2)
+            : Math.min(pageCanvas.height, line.botPx + 56);
+          const optXStart = Math.min(pageCanvas.width - 20, line.maxX + 8);
+          const imgUrl = cropCanvasBandToJpeg(pageCanvas, cropTop, cropBot, optXStart, pageCanvas.width, {
+            padX: 0,
+            padY: 0,
+            trimPad: 4
+          });
+          if (imgUrl) {
+            htmlBlocks.push(`<p>${opt.letter}. <img src="${imgUrl}" alt="Opsi ${opt.letter}" /></p>`);
+          } else {
+            htmlBlocks.push(`<p>${opt.letter}. </p>`);
+          }
+        }
+        continue;
+      }
+
+      // Abaikan header/footer pendek yang bukan opsi
+      if (/^(?:multiple\s+choice|pilihan\s+ganda)$/i.test(cleanNoPts)) {
+        continue;
+      }
+
+      // Baris teks biasa (lanjutan soal) + cek apakah ada diagram di bawahnya
+      const missingMath = lineLooksLikeMissingMath(cleanNoPts);
+      htmlBlocks.push(`<p>${escapeHtmlText(cleanNoPts)}</p>`);
+      if (missingMath) {
+        const cropEndY = nextLine ? Math.min(nextLine.topPx - 2, line.botPx + 36) : line.botPx + 36;
+        const cropUrl = cropCanvasBandToJpeg(pageCanvas, line.topPx - 12, cropEndY, 0, pageCanvas.width);
+        if (cropUrl) htmlBlocks.push(`<p><img src="${cropUrl}" alt="Persamaan soal" /></p>`);
+      }
+      if (nextLine && nextLine.topPx - line.botPx > 55) {
+        if (hasNonWhiteInkInBand(pageCanvas, line.botPx + 8, nextLine.topPx - 6, 0, pageCanvas.width)) {
+          const figUrl = cropCanvasBandToJpeg(pageCanvas, line.botPx + 4, nextLine.topPx - 4, 0, pageCanvas.width);
+          if (figUrl) htmlBlocks.push(`<p><img src="${figUrl}" alt="Gambar soal" /></p>`);
+        }
       }
     }
-    if (currentLine.trim()) lines.push(currentLine.trim());
-    if (lines.length > 0) pageLines.push(...lines);
+
+    // Cek sisa gambar di bagian bawah halaman (mis. soal berakhir di akhir halaman lalu diagram di bawahnya)
+    if (lines.length > 0) {
+      const last = lines[lines.length - 1];
+      if (pageCanvas.height - last.botPx > 60) {
+        if (hasNonWhiteInkInBand(pageCanvas, last.botPx + 8, pageCanvas.height - 8, 0, pageCanvas.width)) {
+          const tailFig = cropCanvasBandToJpeg(pageCanvas, last.botPx + 4, pageCanvas.height - 4, 0, pageCanvas.width);
+          if (tailFig) htmlBlocks.push(`<p><img src="${tailFig}" alt="Gambar soal" /></p>`);
+        }
+      }
+    }
   }
 
-  return pageLines.join('\n');
+  return htmlBlocks.join('');
 }
 
 function rtfToPlainText(rtfRaw) {
@@ -462,6 +737,141 @@ function downloadValidatorDraftAsDocx() {
   showValidatorStatus(`File "${safeName}.docx" berhasil dibuat dan diunduh.`, 'success');
 }
 
+/* ---------- Pindai Gambar Rumus → Teks Lambang via Vercel AI Vision ---------- */
+
+async function ocrMathImageViaApi(dataUrl) {
+  const res = await fetch('/api/ocr-math', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ imageDataUrl: dataUrl })
+  });
+  let payload = null;
+  try {
+    payload = await res.json();
+  } catch {
+    payload = null;
+  }
+  if (!res.ok) {
+    const errMsg = (payload && payload.error) || `Endpoint /api/ocr-math merespons status ${res.status}.`;
+    const err = new Error(errMsg);
+    err.status = res.status;
+    throw err;
+  }
+  return payload || { isDiagram: true, text: '' };
+}
+
+function collectDataImagesFromHtml(html) {
+  const doc = parseHtmlToDoc(html || '');
+  return Array.from(doc.body.querySelectorAll('img'))
+    .map((img) => img.getAttribute('src') || '')
+    .filter((src) => /^data:image\/(?:jpeg|jpg|png|webp);base64,/i.test(src));
+}
+
+function replaceImageSrcWithTextInHtml(html, targetSrc, text) {
+  const doc = parseHtmlToDoc(html || '');
+  let replaced = false;
+  doc.body.querySelectorAll('img').forEach((img) => {
+    if (!replaced && img.getAttribute('src') === targetSrc) {
+      const textNode = doc.createTextNode(` ${text} `);
+      img.replaceWith(textNode);
+      replaced = true;
+    }
+  });
+  return sanitizeHtml(serializeFragmentToHtml(doc.body));
+}
+
+async function scanDraftMathImagesWithAI() {
+  if (!state.validatorDraft || !Array.isArray(state.validatorDraft.items) || state.validatorDraft.items.length === 0) {
+    showValidatorStatus('Belum ada soal di pratinjau untuk dipindai rumusnya.', 'error');
+    return;
+  }
+
+  // Kumpulkan semua tugas gambar dari teks soal & opsi
+  const tasks = [];
+  state.validatorDraft.items.forEach((item, itemIdx) => {
+    collectDataImagesFromHtml(item.questionHtml).forEach((src) => {
+      tasks.push({ itemIdx, field: 'question', optIdx: -1, src });
+    });
+    if (Array.isArray(item.optionsHtml)) {
+      item.optionsHtml.forEach((optHtml, optIdx) => {
+        collectDataImagesFromHtml(optHtml).forEach((src) => {
+          tasks.push({ itemIdx, field: 'option', optIdx, src });
+        });
+      });
+    }
+  });
+
+  if (tasks.length === 0) {
+    showValidatorStatus('Tidak ada gambar rumus yang perlu dipindai di draf ini.', 'warning');
+    return;
+  }
+
+  const btn = el.validatorOcrMathBtn;
+  if (btn) {
+    btn.disabled = true;
+    btn.dataset.origLabel = btn.textContent;
+    btn.textContent = 'Memindai...';
+  }
+
+  let converted = 0;
+  let diagrams = 0;
+  let failed = 0;
+  let fatalErrorMsg = '';
+
+  try {
+    for (let i = 0; i < tasks.length; i += 1) {
+      const task = tasks[i];
+      showValidatorStatus(`Memindai rumus dengan AI (${i + 1} / ${tasks.length})...`, 'success');
+      try {
+        const result = await ocrMathImageViaApi(task.src);
+        if (result && !result.isDiagram && result.text) {
+          const item = state.validatorDraft.items[task.itemIdx];
+          if (item) {
+            if (task.field === 'question') {
+              item.questionHtml = replaceImageSrcWithTextInHtml(item.questionHtml, task.src, result.text);
+              item.question = htmlToPlainText(item.questionHtml);
+            } else if (task.field === 'option' && task.optIdx >= 0) {
+              item.optionsHtml[task.optIdx] = replaceImageSrcWithTextInHtml(item.optionsHtml[task.optIdx], task.src, result.text);
+              item.options[task.optIdx] = htmlToPlainText(item.optionsHtml[task.optIdx]);
+            }
+            converted += 1;
+          }
+        } else {
+          diagrams += 1;
+        }
+      } catch (err) {
+        failed += 1;
+        if (err && (err.status === 404 || err.status === 503)) {
+          fatalErrorMsg = err.status === 404
+            ? 'Fitur Pindai Rumus (AI) membutuhkan endpoint /api/ocr-math di Vercel (tidak tersedia di server statis lokal python -m http.server).'
+            : err.message;
+          break;
+        }
+      }
+    }
+
+    if (converted > 0) {
+      state.hasUserMutatedDraft = true;
+      saveValidatorDraftNow();
+      renderValidatorView();
+    }
+
+    if (fatalErrorMsg) {
+      showValidatorStatus(fatalErrorMsg, 'error');
+    } else {
+      const parts = [`${converted} rumus diubah ke teks`];
+      if (diagrams > 0) parts.push(`${diagrams} gambar/diagram dipertahankan`);
+      if (failed > 0) parts.push(`${failed} gagal dipindai`);
+      showValidatorStatus(`Selesai memindai: ${parts.join(' • ')}.`, failed > 0 ? 'warning' : 'success');
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = btn.dataset.origLabel || '✨ Pindai Rumus (AI)';
+    }
+  }
+}
+
 /* ---------- Router Konversi Otomatis untuk File Non-DOCX ---------- */
 
 async function handleNonDocxFile(file, source = 'home') {
@@ -509,8 +919,8 @@ async function handleNonDocxFile(file, source = 'home') {
       const plain = rtfToPlainText(await file.text());
       parsed = parseDocxText(plain, { includeInvalid: true });
     } else if (ext === '.pdf') {
-      const plain = await extractTextFromPdf(file);
-      parsed = parseDocxText(plain, { includeInvalid: true });
+      const pdfHtml = await extractHtmlFromPdf(file);
+      parsed = parseDocxText(pdfHtml, { includeInvalid: true });
     } else {
       // .txt / .md
       const plain = await file.text();
