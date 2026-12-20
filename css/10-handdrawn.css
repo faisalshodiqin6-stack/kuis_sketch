@@ -1079,3 +1079,60 @@ body {
     margin: 0 !important;
   }
 }
+
+/* =========================================================
+   TOPBAR & SIDEBAR MENEMPEL PENUH DI POJOK (SEMUA LAYAR LEBAR) — v6.4.37
+   ========================================================= */
+@media (min-width: 960px) {
+  .sticky-nav-inner {
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 8px 10px !important;
+  }
+
+  .footer-inner {
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+
+  .page-layout {
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 16px 14px 32px 0 !important;
+    gap: clamp(18px, 2vw, 32px) !important;
+  }
+
+  .side-nav {
+    left: 0 !important;
+    margin-left: 0 !important;
+    padding: 14px 0 16px 8px !important;
+    width: clamp(205px, 16vw, 300px) !important;
+    flex: 0 0 clamp(205px, 16vw, 300px) !important;
+  }
+
+  .side-nav::before {
+    left: 0 !important;
+    border-left: none !important;
+    border-radius: 0 14px 14px 0 !important;
+    width: calc(100% - 44px) !important;
+  }
+
+  .side-link {
+    margin-left: -8px !important;
+    width: calc(100% + 4px) !important;
+    border-left-width: 8px !important;
+    border-radius: 0 18px 18px 0 !important;
+  }
+
+  .app-main {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    padding-right: 4px;
+  }
+}
