@@ -170,13 +170,12 @@ function lineLooksLikeMissingMath(text) {
   const t = String(text || '').trim();
   if (!t) return false;
   // Hanya cocokkan baris yang benar-benar kehilangan rumus (celah kosong / "sama dengan" tanpa rumus),
-  // hindari false positive seperti "240° jika dinyatakan dalam radian sama dengan ...".
+  // hindari false positive seperti "240° jika dinyatakan dalam radian sama dengan ..." atau "adalah ...".
   return (
     /^\d{1,3}[.)]\s+jika\b/i.test(t) ||
     /\bdengan\s+(?:[.,;]|$)/i.test(t) && !/\bsama\s+dengan\b/i.test(t) ||
     /\b(?:nilai|hasil|besar|panjang)\s+dari\s*(?:adalah|sama\s+dengan|[.,;:]|$)/i.test(t) ||
     /\b(?:hasil|nilai)\s+dari\s+(?:operasi|bentuk|persamaan)\b[^=]{0,25}\badalah\b/i.test(t) ||
-    /^\s*adalah\s*(?:\.{2,}|…)/i.test(t) ||
     /=\s*(?:[.,;]|dan\b|maka\b|$)/i.test(t) ||
     /\bdiketahui\s+siku/i.test(t) ||
     /\bsudut\s*\(/i.test(t)
@@ -265,7 +264,7 @@ async function extractHtmlFromPdf(file) {
     // Sisipkan potongan gambar lambang/rumus TEPAT di celah horizontal tempat rumus berada dalam kalimat
     function buildInlineLineHtml(lineObj, prevLineObj, nextLineObj) {
       const items = Array.isArray(lineObj.items) ? lineObj.items : [];
-      if (items.length < 2) {
+      if (items.length === 0) {
         return { html: escapeHtmlText(stripPdfPtsSuffix(lineObj.text)), inlineCropCount: 0 };
       }
 
@@ -311,6 +310,23 @@ async function extractHtmlFromPdf(file) {
         outHtml += escapeHtmlText(cur.str);
       }
 
+      // Cek juga apakah ada gambar rumus di ujung KANAN baris (mis. "... Nilai dari [sin A x cos A + ...]")
+      const lastItem = items[items.length - 1];
+      const tx1 = lastItem.rightX + 3;
+      const tx2 = pageCanvas.width - 8;
+      if (tx2 - tx1 >= 14 && safeBot - safeTop >= 14 && hasNonWhiteInkInBand(pageCanvas, safeTop, safeBot, tx1, tx2)) {
+        const trailUrl = cropCanvasBandToJpeg(pageCanvas, safeTop, safeBot, tx1, tx2, {
+          padX: 0,
+          padY: 0,
+          trimPad: 3,
+          preferPng: true
+        });
+        if (trailUrl) {
+          outHtml += ` <img src="${trailUrl}" alt="Rumus" />`;
+          inlineCropCount += 1;
+        }
+      }
+
       // Bersihkan trailing PTS: 1 bila ada
       outHtml = outHtml.replace(/\s+\bPTS\s*[:=]\s*\d+(?:[.,]\d+)?\s*$/i, '').trim();
       return { html: outHtml, inlineCropCount };
@@ -338,8 +354,9 @@ async function extractHtmlFromPdf(file) {
         htmlBlocks.push(`<p>${inlineRes.html}</p>`);
         // Fallback hanya jika tidak ada celah inline yang berhasil dipotong tetapi baris terdeteksi kehilangan rumus
         if (inlineRes.inlineCropCount === 0 && lineLooksLikeMissingMath(cleanNoPts)) {
+          const safeFallTop = prevLine ? Math.max(prevLine.botPx + 3, line.topPx - 12 * renderScale) : Math.max(0, line.topPx - 12 * renderScale);
           const cropEndY = nextLine ? Math.min(nextLine.topPx - 2, line.botPx + 36 * renderScale) : line.botPx + 36 * renderScale;
-          const cropUrl = cropCanvasBandToJpeg(pageCanvas, line.topPx - 12 * renderScale, cropEndY, 0, pageCanvas.width, {
+          const cropUrl = cropCanvasBandToJpeg(pageCanvas, safeFallTop, cropEndY, 0, pageCanvas.width, {
             padX: 2,
             padY: 2,
             trimPad: 4,
@@ -407,8 +424,9 @@ async function extractHtmlFromPdf(file) {
       const inlineRes = buildInlineLineHtml(line, prevLine, nextLine);
       htmlBlocks.push(`<p>${inlineRes.html}</p>`);
       if (inlineRes.inlineCropCount === 0 && lineLooksLikeMissingMath(cleanNoPts)) {
+        const safeFallTop = prevLine ? Math.max(prevLine.botPx + 3, line.topPx - 10 * renderScale) : Math.max(0, line.topPx - 10 * renderScale);
         const cropEndY = nextLine ? Math.min(nextLine.topPx - 2, line.botPx + 30 * renderScale) : line.botPx + 30 * renderScale;
-        const cropUrl = cropCanvasBandToJpeg(pageCanvas, line.topPx - 10 * renderScale, cropEndY, 0, pageCanvas.width, {
+        const cropUrl = cropCanvasBandToJpeg(pageCanvas, safeFallTop, cropEndY, 0, pageCanvas.width, {
           padX: 2,
           padY: 2,
           trimPad: 4,
