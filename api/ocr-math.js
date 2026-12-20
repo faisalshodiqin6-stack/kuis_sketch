@@ -6,7 +6,7 @@
    Wajib atur Environment Variable di Vercel:
    GEMINI_API_KEY = <API key dari Google AI Studio>
    Opsional:
-   GEMINI_MODEL   = gemini-2.5-flash (default)
+   GEMINI_MODEL   = gemini-2.5-flash (default dengan fallback)
    ========================================================= */
 
 const MAX_BASE64_LENGTH = 2_500_000;
@@ -35,7 +35,7 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: 'Metode tidak diizinkan. Gunakan POST.' });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) {
     return res.status(503).json({
       error: 'GEMINI_API_KEY belum diatur di Environment Variables Vercel.'
@@ -64,44 +64,72 @@ module.exports = async function handler(req, res) {
       return res.status(413).json({ error: 'Ukuran gambar terlalu besar untuk dipindai.' });
     }
 
-    const model = (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const customModel = (process.env.GEMINI_MODEL || '').trim();
+    const modelCandidates = customModel
+      ? [customModel]
+      : ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
 
-    const geminiRes = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              { text: OCR_PROMPT },
-              {
-                inlineData: {
-                  mimeType,
-                  data: base64Data
+    let lastStatus = 502;
+    let lastDetail = 'Tidak ada model yang merespons.';
+    let geminiData = null;
+
+    for (const model of modelCandidates) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const geminiRes = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                { text: OCR_PROMPT },
+                {
+                  inlineData: {
+                    mimeType,
+                    data: base64Data
+                  }
                 }
-              }
-            ]
+              ]
+            }
+          ],
+          generationConfig: {
+            temperature: 0,
+            maxOutputTokens: 160
           }
-        ],
-        generationConfig: {
-          temperature: 0,
-          maxOutputTokens: 160
-        }
-      })
-    });
+        })
+      });
 
-    if (!geminiRes.ok) {
-      const errText = await geminiRes.text();
-      console.error('Gemini API error:', geminiRes.status, errText);
-      return res.status(502).json({
-        error: `Gagal memanggil layanan AI Vision (status ${geminiRes.status}).`
+      if (geminiRes.ok) {
+        geminiData = await geminiRes.json();
+        break;
+      }
+
+      lastStatus = geminiRes.status;
+      try {
+        const errJson = await geminiRes.json();
+        lastDetail = errJson?.error?.message || `HTTP ${geminiRes.status}`;
+      } catch {
+        const errText = await geminiRes.text().catch(() => '');
+        lastDetail = errText.slice(0, 180) || `HTTP ${geminiRes.status}`;
+      }
+      console.error(`Gemini model ${model} error:`, geminiRes.status, lastDetail);
+
+      // Jika model tidak ditemukan / tidak didukung (404), lanjut coba model fallback berikutnya.
+      // Untuk error auth/quota (400/401/403/429), langsung berhenti agar tidak boros request.
+      if (geminiRes.status !== 404) {
+        break;
+      }
+    }
+
+    if (!geminiData) {
+      const clientStatus = lastStatus === 429 ? 429 : (lastStatus === 401 || lastStatus === 403 ? 403 : 502);
+      return res.status(clientStatus).json({
+        error: `Gemini API gagal (${lastStatus}): ${lastDetail}`
       });
     }
 
-    const data = await geminiRes.json();
-    const candidateText = data?.candidates?.[0]?.content?.parts
+    const candidateText = geminiData?.candidates?.[0]?.content?.parts
       ?.map((p) => (typeof p.text === 'string' ? p.text : ''))
       .join('')
       .trim() || '';
@@ -118,6 +146,8 @@ module.exports = async function handler(req, res) {
     return res.status(200).json({ isDiagram: false, text: cleaned });
   } catch (err) {
     console.error('OCR Math handler error:', err);
-    return res.status(500).json({ error: 'Terjadi kesalahan saat memindai gambar rumus.' });
+    return res.status(500).json({
+      error: `Terjadi kesalahan saat memindai gambar rumus: ${err && err.message ? err.message : 'unknown'}`
+    });
   }
 };

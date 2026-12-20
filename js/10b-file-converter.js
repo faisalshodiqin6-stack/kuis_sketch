@@ -841,7 +841,7 @@ async function scanDraftMathImagesWithAI() {
         }
       } catch (err) {
         failed += 1;
-        if (err && (err.status === 404 || err.status === 503)) {
+        if (err && [400, 401, 403, 404, 429, 502, 503].includes(err.status)) {
           fatalErrorMsg = err.status === 404
             ? 'Fitur Pindai Rumus (AI) membutuhkan endpoint /api/ocr-math di Vercel (tidak tersedia di server statis lokal python -m http.server).'
             : err.message;
