@@ -380,7 +380,7 @@ select,
     rgba(255, 236, 128, 0.85) 10px,
     rgba(255, 236, 128, 0.85) 16px
   );
-  border: 2px dashed rgba(31, 34, 51, 0.45);
+  border: 2px solid rgba(31, 34, 51, 0.35);
 }
 
 .tape-top.tape-pink {
