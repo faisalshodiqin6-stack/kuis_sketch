@@ -35,7 +35,11 @@ as $$
   );
 $$;
 
--- 3. Aktifkan Row Level Security (RLS)
+-- 3. Aktifkan Row Level Security (RLS) & berikan hak akses role Supabase
+grant usage on schema public to authenticated;
+grant select, update on public.profiles to authenticated;
+grant execute on function public.is_admin() to authenticated;
+
 alter table public.profiles enable row level security;
 
 drop policy if exists "Users can view own profile" on public.profiles;
