@@ -754,3 +754,154 @@ body {
     max-width: 150px;
   }
 }
+
+/* =========================================================
+   PENYESUAIAN RESPONSIF (DESKTOP, TABLET, MOBILE) — v6.4.33
+   Mencegah scroll horizontal, merapikan jarak tab menu samping,
+   kotak kuis aktif, dan tampilan ponsel.
+   ========================================================= */
+html,
+body {
+  overflow-x: clip;
+}
+
+/* Rapikan kotak "Kuis Aktif" agar judul, checkbox, dan dropdown mode tidak berdesakan */
+.active-quiz-box {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.active-quiz-box .toggle-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.quiz-mode-grid {
+  width: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  margin-top: 2px;
+}
+
+.quiz-mode-select {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Jarak bersih di antara sidebar pembatas buku & kartu utama pada desktop */
+@media (min-width: 960px) {
+  .page-layout {
+    gap: 28px;
+    align-items: start;
+  }
+
+  .side-nav {
+    width: 244px;
+    flex: 0 0 244px;
+    height: auto;
+    align-self: start;
+  }
+
+  .side-nav::before {
+    width: 186px;
+  }
+
+  .side-nav-title {
+    max-width: 162px;
+  }
+
+  .side-link {
+    width: calc(100% - 2px);
+    padding: 9px 40px 9px 12px !important;
+    font-size: 0.92rem;
+    white-space: nowrap;
+  }
+
+  .side-link-left {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .side-drawer-footer {
+    max-width: 162px;
+  }
+}
+
+/* Laptop / tablet landscape (960px–1180px): rapatkan utility bar agar tidak sesak */
+@media (min-width: 960px) and (max-width: 1180px) {
+  .utility-search {
+    width: 145px;
+  }
+
+  .nav-pill-btn {
+    padding: 6px 10px;
+    font-size: 0.92rem;
+  }
+
+  .page-layout {
+    gap: 20px;
+  }
+}
+
+/* Layar tablet & ponsel (< 960px): luruskan kemiringan kartu agar area baca maksimal */
+@media (max-width: 959px) {
+  .app-main {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .sketch-card {
+    transform: none;
+    padding: 20px 16px;
+    max-width: 100%;
+  }
+
+  .sketch-card::before {
+    inset: 4px -3px -4px 3px;
+    transform: rotate(0.45deg);
+  }
+
+  .breadcrumbs {
+    margin-bottom: 12px;
+  }
+
+  .side-link {
+    width: 100%;
+    white-space: nowrap;
+  }
+}
+
+/* Ponsel kecil (<= 540px) */
+@media (max-width: 540px) {
+  .app-title .highlight {
+    padding: 2px 10px;
+    font-size: 0.95em;
+  }
+
+  .sketch-card {
+    padding: 16px 12px;
+  }
+
+  .quiz-mode-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .quiz-topbar {
+    gap: 6px;
+  }
+
+  .quiz-action-row {
+    justify-content: stretch;
+  }
+
+  .quiz-action-row .sketch-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .quiz-action-row #prev-btn {
+    margin-right: 0;
+  }
+}
