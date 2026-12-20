@@ -65,15 +65,18 @@ module.exports = async function handler(req, res) {
     }
 
     const customModel = (process.env.GEMINI_MODEL || '').trim();
-    const modelCandidates = customModel
+    const initialCandidates = customModel
       ? [customModel]
-      : ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+      : ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-flash-latest'];
 
+    const triedModels = new Set();
     let lastStatus = 502;
     let lastDetail = 'Tidak ada model yang merespons.';
     let geminiData = null;
 
-    for (const model of modelCandidates) {
+    async function tryModel(model) {
+      if (!model || triedModels.has(model)) return false;
+      triedModels.add(model);
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const geminiRes = await fetch(endpoint, {
         method: 'POST',
@@ -102,7 +105,7 @@ module.exports = async function handler(req, res) {
 
       if (geminiRes.ok) {
         geminiData = await geminiRes.json();
-        break;
+        return true;
       }
 
       lastStatus = geminiRes.status;
@@ -114,11 +117,38 @@ module.exports = async function handler(req, res) {
         lastDetail = errText.slice(0, 180) || `HTTP ${geminiRes.status}`;
       }
       console.error(`Gemini model ${model} error:`, geminiRes.status, lastDetail);
+      return false;
+    }
 
-      // Jika model tidak ditemukan / tidak didukung (404), lanjut coba model fallback berikutnya.
-      // Untuk error auth/quota (400/401/403/429), langsung berhenti agar tidak boros request.
-      if (geminiRes.status !== 404) {
+    for (const model of initialCandidates) {
+      const ok = await tryModel(model);
+      if (ok || (lastStatus !== 404 && lastStatus !== 400)) {
         break;
+      }
+    }
+
+    // Jika semua model default mengembalikan 404, tanyakan langsung daftar model aktif ke API key ini
+    if (!geminiData && lastStatus === 404 && !customModel) {
+      try {
+        const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+        if (listRes.ok) {
+          const listJson = await listRes.json();
+          const available = (listJson.models || [])
+            .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+            .map((m) => String(m.name || '').replace(/^models\//, ''))
+            .filter((name) => /^gemini-/i.test(name) && !/(?:embedding|imagen|veo|tts|audio|live|aqa)/i.test(name));
+          // Prioritaskan model flash terbaru
+          available.sort((a, b) => {
+            const score = (n) => (n.includes('flash') ? 0 : 1) + (n.includes('lite') ? 0.5 : 0);
+            return score(a) - score(b);
+          });
+          for (const model of available.slice(0, 5)) {
+            const ok = await tryModel(model);
+            if (ok || lastStatus !== 404) break;
+          }
+        }
+      } catch (listErr) {
+        console.error('ListModels fallback error:', listErr);
       }
     }
 
