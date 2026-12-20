@@ -95,6 +95,10 @@ function cropCanvasBandToJpeg(srcCanvas, yTopPx, yBottomPx, xLeftPx = 0, xRightP
   const tw = Math.min(sw - tx, (maxX - minX + 1) + trimPad * 2);
   const th = Math.min(sh - ty, (maxY - minY + 1) + trimPad * 2);
   if (tw < 8 || th < 8) return '';
+  // Abaikan garis pemisah horizontal polos (mis. garis tebal di bawah kop surat PDF)
+  if (opts.skipDividerBar && (maxY - minY + 1) <= 22 && (maxX - minX + 1) / Math.max(1, (maxY - minY + 1)) >= 14) {
+    return '';
+  }
 
   // Batasi lebar maksimum sesuai konfigurasi gambar agar ringan di IndexedDB
   const maxW = (typeof CONFIG !== 'undefined' && CONFIG.IMAGE_MAX_DIM) ? CONFIG.IMAGE_MAX_DIM : 960;
@@ -367,7 +371,7 @@ async function extractHtmlFromPdf(file) {
         // Cek apakah tepat di bawah baris soal terdapat gambar diagram/segitiga
         if (nextLine && nextLine.topPx - line.botPx > 50 * (renderScale / 1.6)) {
           if (hasNonWhiteInkInBand(pageCanvas, line.botPx + 8, nextLine.topPx - 6, 0, pageCanvas.width)) {
-            const figUrl = cropCanvasBandToJpeg(pageCanvas, line.botPx + 4, nextLine.topPx - 4, 0, pageCanvas.width);
+            const figUrl = cropCanvasBandToJpeg(pageCanvas, line.botPx + 4, nextLine.topPx - 4, 0, pageCanvas.width, { skipDividerBar: true });
             if (figUrl) htmlBlocks.push(`<p><img src="${figUrl}" alt="Gambar soal" /></p>`);
           }
         }
@@ -393,17 +397,61 @@ async function extractHtmlFromPdf(file) {
           // Nilai opsi tidak terbaca sebagai teks (biasanya gambar pecahan/akar/sudut!).
           // Potong area ketat di sebelah kanan huruf opsi hingga tepat di atas baris opsi berikutnya
           // agar tidak ikut memotong huruf opsi atau pecahan dari baris di atasnya.
-          const isPrevAnotherOpt = prevLine && parsePdfBareOptionLine(stripPdfPtsSuffix(prevLine.text)) !== null;
-          const safeTopFloor = prevLine ? prevLine.botPx + (isPrevAnotherOpt ? 18 * (renderScale / 1.6) : 6) : 0;
-          const cropTop = Math.max(safeTopFloor, line.topPx - 2);
-          const cropBot = nextLine
-            ? Math.max(cropTop + 20, nextLine.topPx - 2)
-            : Math.min(pageCanvas.height, line.botPx + 56 * (renderScale / 1.6));
-          const optXStart = Math.min(pageCanvas.width - 20, line.maxX + 8 * (renderScale / 1.6));
+          // Cari baris putih pemisah di atas & bawah agar angka (60°, 75°) maupun pecahan (1/2) tidak pernah terpotong!
+          const optXStart = Math.min(pageCanvas.width - 20, line.maxX + 6 * (renderScale / 1.6));
+          const searchTop = prevLine ? Math.max(0, prevLine.botPx) : Math.max(0, line.topPx - 14 * renderScale);
+          const searchBot = nextLine ? Math.min(pageCanvas.height, nextLine.topPx + 4 * renderScale) : Math.min(pageCanvas.height, line.botPx + 40 * renderScale);
+          const optW = Math.max(1, Math.floor(pageCanvas.width - optXStart));
+          const ctxOpt = pageCanvas.getContext('2d', { willReadFrequently: true });
+
+          function isRowBlank(yPx) {
+            const iy = Math.max(0, Math.min(pageCanvas.height - 1, Math.round(yPx)));
+            const row = ctxOpt.getImageData(Math.floor(optXStart), iy, optW, 1).data;
+            for (let p = 0; p < row.length; p += 4) {
+              if (row[p] < 235 || row[p + 1] < 235 || row[p + 2] < 235) return false;
+            }
+            return true;
+          }
+
+          // Naik dari sedikit di atas line.topPx sampai menemukan baris putih pemisah (bila ada)
+          let cropTop = Math.max(0, line.topPx - 4 * renderScale);
+          if (prevLine) {
+            let foundGap = -1;
+            const scanStart = Math.floor(Math.min(line.topPx + 2, searchBot - 1));
+            const scanEnd = Math.floor(Math.max(0, prevLine.botPx - 2));
+            for (let y = scanStart; y >= scanEnd; y -= 1) {
+              if (isRowBlank(y)) {
+                foundGap = y;
+                break;
+              }
+            }
+            if (foundGap !== -1) {
+              cropTop = foundGap;
+            } else {
+              // Bila tidak ada celah putih sempurna, gunakan titik aman tepat di bawah baris sebelumnya
+              cropTop = Math.max(searchTop, Math.min(line.topPx - 2 * renderScale, prevLine.botPx + 4));
+            }
+          }
+
+          // Turun dari line.botPx sampai mendekati baris berikutnya, lalu cari baris putih pemisah dari bawah ke atas
+          let cropBot = nextLine
+            ? Math.max(cropTop + 16, nextLine.topPx - 2)
+            : Math.min(pageCanvas.height, line.botPx + 48 * (renderScale / 1.6));
+          if (nextLine) {
+            const lowerScanStart = Math.floor(Math.min(pageCanvas.height - 1, nextLine.topPx));
+            const lowerScanEnd = Math.floor(Math.max(cropTop + 10, line.botPx));
+            for (let y = lowerScanStart; y >= lowerScanEnd; y -= 1) {
+              if (isRowBlank(y)) {
+                cropBot = y;
+                break;
+              }
+            }
+          }
+
           const imgUrl = cropCanvasBandToJpeg(pageCanvas, cropTop, cropBot, optXStart, pageCanvas.width, {
             padX: 0,
             padY: 0,
-            trimPad: 3,
+            trimPad: 4,
             preferPng: true
           });
           if (imgUrl) {
@@ -436,7 +484,7 @@ async function extractHtmlFromPdf(file) {
       }
       if (nextLine && nextLine.topPx - line.botPx > 50 * (renderScale / 1.6)) {
         if (hasNonWhiteInkInBand(pageCanvas, line.botPx + 8, nextLine.topPx - 6, 0, pageCanvas.width)) {
-          const figUrl = cropCanvasBandToJpeg(pageCanvas, line.botPx + 4, nextLine.topPx - 4, 0, pageCanvas.width);
+          const figUrl = cropCanvasBandToJpeg(pageCanvas, line.botPx + 4, nextLine.topPx - 4, 0, pageCanvas.width, { skipDividerBar: true });
           if (figUrl) htmlBlocks.push(`<p><img src="${figUrl}" alt="Gambar soal" /></p>`);
         }
       }

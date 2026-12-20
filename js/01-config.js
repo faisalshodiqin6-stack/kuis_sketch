@@ -53,7 +53,7 @@ const CONFIG = {
     /^berilah\s+tanda\s+(?:silang|lingkar|ceklis)/i,
     /^(?:petunjuk(?:\s+umum|\s+pengerjaan|\s+soal)?|aturan\s+pengerjaan)\b/i,
     /^(?:kerjakan(?:lah)?|jawablah)\s+(?:soal|pertanyaan)/i,
-    /^(?:nama|kelas|no\.?\s*absen|nomor\s*peserta|nisn?|nim|npm|jurusan|prodi|guru|dosen|pengampu|tanggal|hari\s*\/?\s*tanggal|mata\s+pelajaran|mapel|mata\s+kuliah|waktu|alokasi\s+waktu|durasi|tahun\s+(?:ajaran|pelajaran)|semester|skor|nilai)\s*[:=\t_]/i,
+    /^(?:nama|kelas|no\.?\s*absen|nomor\s*peserta|nisn?|nim|npm|jurusan|prodi|guru|dosen|pengampu|tanggal|hari\s*\/?\s*tanggal|mata\s+pelajaran|mapel|mata\s+kuliah|waktu|alokasi\s+waktu|durasi|tahun\s+(?:ajaran|pelajaran)|semester|skor|nilai)\b(?:\s*[:=\t_]|\s+[A-Za-z])/i,
     /^(?:ulangan(?:\s+harian|\s+tengah|\s+akhir)?|penilaian\s+(?:harian|tengah|akhir)|asesmen|sumatif|formatif|ujian\s+(?:sekolah|nasional|tengah|akhir|semester)|uts|uas|pts|pas|pat|sas|sat|soal\s+(?:latihan|evaluasi|ujian|ulangan)|lembar\s+soal|bank\s+soal|latihan\s+soal|paket\s+soal|naskah\s+soal)\b/i,
     /^(?:kementerian|dinas\s+pendidikan|pemerintah\s+(?:provinsi|kabupaten|kota)|yayasan|universitas|institut|politeknik|sekolah\s+menengah|sekolah\s+dasar|madrasah|(?:sdn|smpn?|sman?|smkn?|mtsn?|man)\s+(?:negeri|swasta|\d+))\b/i,
     /^(?:bagian|section|bab)\s+[ivx\d]+\b/i,
