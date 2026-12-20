@@ -190,7 +190,7 @@ async function extractHtmlFromPdf(file) {
   const arrayBuffer = await file.arrayBuffer();
   const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
   const htmlBlocks = [];
-  const renderScale = 2.2;
+  const renderScale = 2.6;
   const expectedOptLetters = ['A', 'B', 'C', 'D', 'E'];
   let inOptionBlock = false;
   let nextExpectedOptIdx = 0;
@@ -442,10 +442,11 @@ async function extractHtmlFromPdf(file) {
       }
     }
 
-    // Cek sisa gambar di bagian bawah halaman (mis. soal berakhir di akhir halaman lalu diagram di bawahnya)
-    if (lines.length > 0) {
+    // Cek sisa gambar di bagian bawah halaman (mis. diagram di akhir halaman),
+    // KECUALI jika baris terakhir adalah opsi (karena tinta di bawahnya milik pecahan opsi tersebut).
+    if (lines.length > 0 && !inOptionBlock) {
       const last = lines[lines.length - 1];
-      if (pageCanvas.height - last.botPx > 60) {
+      if (pageCanvas.height - last.botPx > 60 * (renderScale / 1.6)) {
         if (hasNonWhiteInkInBand(pageCanvas, last.botPx + 8, pageCanvas.height - 8, 0, pageCanvas.width)) {
           const tailFig = cropCanvasBandToJpeg(pageCanvas, last.botPx + 4, pageCanvas.height - 4, 0, pageCanvas.width);
           if (tailFig) htmlBlocks.push(`<p><img src="${tailFig}" alt="Gambar soal" /></p>`);
