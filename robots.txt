@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://kuis-sketch.vercel.app/sitemap.xml
