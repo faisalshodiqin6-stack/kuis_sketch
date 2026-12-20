@@ -678,13 +678,13 @@ async function commitValidatorDraftAndStart() {
   const invalidCount = draft.items.length - validItems.length;
 
   if (validItems.length === 0) {
-    showValidatorStatus('Belum ada soal berstatus "Siap" untuk diaktifkan.', 'error');
+    showValidatorStatus('Belum ada soal berstatus "Siap" untuk disimpan.', 'error');
     return;
   }
 
   if (invalidCount > 0) {
     const ok = confirm(
-      `Ada ${invalidCount} blok berstatus "Perlu diperbaiki" yang akan dilewati.\n\nSimpan dan mulai kuis dengan ${validItems.length} soal yang "Siap"?`
+      `Ada ${invalidCount} blok berstatus "Perlu diperbaiki" yang akan dilewati.\n\nSimpan ${validItems.length} soal yang "Siap" ke Bank Soal?`
     );
     if (!ok) return;
   }
@@ -700,23 +700,28 @@ async function commitValidatorDraftAndStart() {
     questions: cleanQuestions
   };
 
-  const storageResult = await saveQuiz(state.quiz);
+  await saveQuiz(state.quiz);
+  let bankResult = null;
+  if (typeof addQuizToBank === 'function') {
+    bankResult = await addQuizToBank(state.quiz);
+  }
   await clearValidatorDraft();
   state.validatorDraft = null;
   state.validatorExpandedIds = new Set();
   renderHomeInfo();
+  renderValidatorView();
 
-  let homeNote = `Kuis "${nextTitle}" aktif dengan ${cleanQuestions.length} soal valid`;
+  let msg = `Kuis "${nextTitle}" (${cleanQuestions.length} soal valid) berhasil disimpan ke Bank Soal!`;
   if (invalidCount > 0) {
-    homeNote += ` (${invalidCount} blok belum lengkap dilewati)`;
+    msg += ` (${invalidCount} blok belum lengkap dilewati.)`;
   }
-  homeNote += '.';
-  if (storageResult && storageResult.backend === 'memory') {
-    homeNote += ' Catatan: browser membatasi penyimpanan lokal, sehingga kuis hanya bertahan selama tab ini terbuka.';
-  } else if (storageResult && storageResult.backend === 'localStorage') {
-    homeNote += ' Tersimpan sementara di localStorage (IndexedDB tidak tersedia).';
+  if (bankResult && bankResult.storage && bankResult.storage.backend === 'memory') {
+    msg += ' Catatan: browser membatasi penyimpanan lokal.';
+  } else if (bankResult && bankResult.storage && bankResult.storage.backend === 'localStorage') {
+    msg += ' Tersimpan di localStorage.';
   }
-  showStatus(homeNote, 'success');
-
-  startQuiz();
+  showValidatorStatus(msg, 'success');
+  if (el.validatorGoBankBtn) {
+    el.validatorGoBankBtn.classList.remove('hidden');
+  }
 }

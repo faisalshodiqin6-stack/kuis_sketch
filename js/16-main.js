@@ -162,8 +162,49 @@ function setupEvents() {
     }
   });
 
+  // Sinkronkan aturan mode di Beranda: Navigasi Bebas pasti Koreksi di Akhir
+  const syncHomeModeSelects = () => {
+    if (!el.navModeSelect || !el.feedbackModeSelect) return;
+    const isFree = el.navModeSelect.value === 'free';
+    if (isFree) {
+      el.feedbackModeSelect.value = 'deferred';
+      el.feedbackModeSelect.disabled = true;
+    } else {
+      el.feedbackModeSelect.disabled = false;
+    }
+  };
+  if (el.navModeSelect) {
+    el.navModeSelect.addEventListener('change', syncHomeModeSelects);
+    syncHomeModeSelects();
+  }
+
+  // Tombol menuju Bank Soal dari Validator & dari Bank Soal ke Impor
+  if (el.validatorGoBankBtn) {
+    el.validatorGoBankBtn.addEventListener('click', () => {
+      el.validatorGoBankBtn.classList.add('hidden');
+      navigateTo('bank-soal');
+    });
+  }
+  if (el.bankImportBtn) {
+    el.bankImportBtn.addEventListener('click', () => navigateTo('home'));
+  }
+
+  // Modal pengaturan sistem pengerjaan & waktu sebelum kuis dimulai dari Bank Soal
+  if (el.quizLaunchClose) el.quizLaunchClose.addEventListener('click', closeQuizLaunchModal);
+  if (el.quizLaunchBackdrop) el.quizLaunchBackdrop.addEventListener('click', closeQuizLaunchModal);
+  if (el.launchCancelBtn) el.launchCancelBtn.addEventListener('click', closeQuizLaunchModal);
+  if (el.launchNavModeSelect) el.launchNavModeSelect.addEventListener('change', syncLaunchModalRules);
+  if (el.launchTimerSelect) el.launchTimerSelect.addEventListener('change', syncLaunchModalRules);
+  if (el.launchStartBtn) el.launchStartBtn.addEventListener('click', startQuizFromLaunchModal);
+
   // Tombol aksi kuis utama
-  el.startBtn.addEventListener('click', startQuiz);
+  el.startBtn.addEventListener('click', () => {
+    if (typeof openQuizLaunchModal === 'function') {
+      openQuizLaunchModal({ ...state.quiz, id: '__active__' });
+    } else {
+      startQuiz();
+    }
+  });
   el.resetBtn.addEventListener('click', resetToSample);
   if (el.flagBtn) el.flagBtn.addEventListener('click', toggleFlagCurrentQuestion);
   if (el.prevBtn) el.prevBtn.addEventListener('click', goPrevQuestion);
@@ -258,4 +299,5 @@ navigateTo('home', { force: true });
 registerServiceWorker();
 setupEvents();
 hydrateSavedQuiz();
+hydrateQuizBank();
 hydrateValidatorDraft();

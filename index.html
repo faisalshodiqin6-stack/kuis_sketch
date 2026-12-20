@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="./css/01-variables.css" />
   <link rel="stylesheet" href="./css/02-layout-nav.css" />
   <link rel="stylesheet" href="./css/03-components.css" />
-  <link rel="stylesheet" href="./css/04-quiz.css?v=6.4.21" />
+  <link rel="stylesheet" href="./css/04-quiz.css?v=6.4.22" />
   <link rel="stylesheet" href="./css/05-passage-types.css" />
   <link rel="stylesheet" href="./css/06-footer-responsive.css" />
   <link rel="stylesheet" href="./css/07-media-lightbox.css?v=6.4.18" />
@@ -175,7 +175,6 @@
             <li>
               <button class="side-link" type="button" data-route="bank-soal" data-nav-match="bank-soal">
                 <span class="side-link-left">Bank Soal</span>
-                <span class="side-soon-badge">Nanti</span>
               </button>
             </li>
             <li>
@@ -339,8 +338,8 @@ Kunci: Soekarno | Ir. Soekarno | Sukarno</pre>
             <label class="quiz-mode-field">
               <span class="label-tiny">Mode Navigasi</span>
               <select id="nav-mode-select" class="quiz-mode-select">
-                <option value="free">Navigasi Bebas (lompat &amp; kembali)</option>
-                <option value="sequential">Navigasi Berurutan (tanpa kembali)</option>
+                <option value="free">Navigasi Bebas + Tandai (Koreksi Akhir)</option>
+                <option value="sequential">Navigasi Berurutan (tanpa Tandai)</option>
               </select>
             </label>
             <label class="quiz-mode-field">
@@ -369,6 +368,7 @@ Kunci: Soekarno | Ir. Soekarno | Sukarno</pre>
 
         <div class="quiz-topbar">
           <span id="progress-text" class="mini-tag tag-yellow">Soal 1 / 4</span>
+          <span id="timer-badge" class="mini-tag tag-lavender timer-badge hidden" aria-live="off">⏱ 00:00</span>
           <span id="score-badge" class="mini-tag tag-sky">Benar: 0</span>
           <button id="flag-btn" class="sketch-btn btn-small btn-paper flag-btn" type="button" aria-pressed="false">⚑ Tandai</button>
           <button id="quit-btn" class="sketch-btn btn-small btn-paper" type="button">Keluar</button>
@@ -500,6 +500,11 @@ Kunci: Soekarno | Ir. Soekarno | Sukarno</pre>
         </div>
 
         <div id="validator-status" class="status-box hidden" role="status" aria-live="polite"></div>
+        <div class="action-row" style="margin-top: 10px;">
+          <button id="validator-go-bank-btn" class="sketch-btn btn-mint hidden" type="button">
+            Buka Bank Soal →
+          </button>
+        </div>
 
         <div id="validator-workspace" class="validator-workspace hidden">
           <div class="validator-title-row">
@@ -534,11 +539,36 @@ Kunci: Soekarno | Ir. Soekarno | Sukarno</pre>
               <button id="validator-download-docx-btn" class="sketch-btn btn-sky" type="button">Unduh .docx</button>
               <button id="validator-discard-btn" class="sketch-btn btn-pink" type="button">Hapus Draf</button>
               <button id="validator-save-start-btn" class="sketch-btn btn-mint btn-lg" type="button" disabled>
-                Simpan &amp; Mulai Kuis →
+                Simpan ke Bank Soal
               </button>
             </div>
           </div>
         </div>
+      </section>
+
+      <!-- F. TAMPILAN BANK SOAL (bank-soal) -->
+      <section id="bank-view" class="sketch-card hidden">
+        <div class="tape-top tape-mint" aria-hidden="true"></div>
+
+        <div class="bank-head">
+          <div>
+            <span class="mini-tag tag-mint">Koleksi Kuis Tersimpan</span>
+            <h2 class="validator-title">Bank Soal</h2>
+            <p class="validator-subtitle">
+              Klik salah satu kuis di bawah untuk mengatur waktu &amp; sistem pengerjaan sebelum mulai.
+            </p>
+          </div>
+          <div class="bank-head-actions">
+            <span id="bank-count-badge" class="mini-tag tag-sky">0 kuis tersimpan</span>
+            <button id="bank-import-btn" class="sketch-btn btn-yellow btn-small" type="button">+ Impor File Baru</button>
+          </div>
+        </div>
+
+        <p id="bank-empty-msg" class="bank-empty-msg hidden">
+          Belum ada kuis tersimpan. Impor file soal di Beranda lalu klik <strong>Simpan ke Bank Soal</strong>.
+        </p>
+
+        <div id="bank-list" class="bank-list"></div>
       </section>
     </main>
   </div>
@@ -636,13 +666,84 @@ Kunci: Soekarno | Ir. Soekarno | Sukarno</pre>
     </div>
   </div>
 
+  <!-- 6b. MODAL PENGATURAN SISTEM PENGERJAAN & WAKTU KUIS -->
+  <div id="quiz-launch-modal" class="launch-modal hidden" role="dialog" aria-modal="true" aria-labelledby="launch-modal-title">
+    <div id="quiz-launch-backdrop" class="launch-modal-backdrop"></div>
+    <div class="launch-modal-dialog sketch-card">
+      <div class="launch-modal-head">
+        <div>
+          <span class="mini-tag tag-yellow">Atur Pengerjaan</span>
+          <h2 id="launch-modal-title" class="launch-modal-title"><span id="launch-quiz-title">Kuis</span></h2>
+          <p id="launch-quiz-meta" class="bank-card-meta">0 soal siap dikerjakan</p>
+        </div>
+        <button id="quiz-launch-close" class="icon-btn" type="button" aria-label="Tutup pengaturan">✕</button>
+      </div>
+
+      <div class="launch-modal-body">
+        <label class="quiz-mode-field">
+          <span class="label-tiny">Pengaturan Waktu (Timer)</span>
+          <select id="launch-timer-select" class="quiz-mode-select">
+            <option value="0">Tanpa batas waktu</option>
+            <option value="5">5 menit</option>
+            <option value="10">10 menit</option>
+            <option value="15">15 menit</option>
+            <option value="20">20 menit</option>
+            <option value="30">30 menit</option>
+            <option value="45">45 menit</option>
+            <option value="60">60 menit</option>
+            <option value="custom">Kustom (menit)...</option>
+          </select>
+        </label>
+
+        <label id="launch-timer-custom-wrap" class="quiz-mode-field hidden">
+          <span class="label-tiny">Durasi Kustom (menit)</span>
+          <input id="launch-timer-custom-input" type="number" min="1" max="300" value="25" class="quiz-mode-select" />
+        </label>
+
+        <label class="quiz-mode-field">
+          <span class="label-tiny">Sistem Navigasi</span>
+          <select id="launch-nav-mode-select" class="quiz-mode-select">
+            <option value="free">Navigasi Bebas + Tandai (otomatis Koreksi di Akhir)</option>
+            <option value="sequential">Navigasi Berurutan (tanpa Tandai)</option>
+          </select>
+        </label>
+
+        <label id="launch-feedback-group" class="quiz-mode-field hidden">
+          <span class="label-tiny">Mode Koreksi (Navigasi Berurutan)</span>
+          <select id="launch-feedback-mode-select" class="quiz-mode-select">
+            <option value="immediate">Koreksi Langsung (tombol Cek)</option>
+            <option value="deferred">Koreksi di Akhir (ujian / tryout)</option>
+          </select>
+        </label>
+
+        <p id="launch-mode-rule-note" class="launch-rule-note"></p>
+
+        <div class="toggle-group">
+          <label class="checkbox-pill">
+            <input id="launch-shuffle-toggle" type="checkbox" />
+            <span>Acak urutan soal</span>
+          </label>
+          <label class="checkbox-pill">
+            <input id="launch-shuffle-options-toggle" type="checkbox" />
+            <span>Acak posisi opsi (A–E)</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="action-row quiz-action-row">
+        <button id="launch-cancel-btn" class="sketch-btn btn-paper" type="button">Batal</button>
+        <button id="launch-start-btn" class="sketch-btn btn-mint btn-lg" type="button">Mulai Kuis Sekarang →</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Pustaka pembaca file DOCX (versi mayor 1 di jsDelivr) -->
   <script defer src="https://cdn.jsdelivr.net/npm/mammoth@1/mammoth.browser.min.js"></script>
-  <script defer src="./js/01-config.js?v=6.4.20"></script>
+  <script defer src="./js/01-config.js?v=6.4.22"></script>
   <script defer src="./js/02-theme.js"></script>
-  <script defer src="./js/03-storage-utils.js"></script>
-  <script defer src="./js/04-state-dom.js?v=6.4.21"></script>
-  <script defer src="./js/05-navigation.js"></script>
+  <script defer src="./js/03-storage-utils.js?v=6.4.22"></script>
+  <script defer src="./js/04-state-dom.js?v=6.4.22"></script>
+  <script defer src="./js/05-navigation.js?v=6.4.22"></script>
   <script defer src="./js/06-html-sanitizer.js"></script>
   <script defer src="./js/07-html-dom-utils.js"></script>
   <script defer src="./js/08-docx-rules.js?v=6.4.10"></script>
@@ -650,10 +751,11 @@ Kunci: Soekarno | Ir. Soekarno | Sukarno</pre>
   <script defer src="./js/10-docx-media-loader.js?v=6.4.10"></script>
   <script defer src="./js/10b-file-converter.js?v=6.4.20"></script>
   <script defer src="./js/11-docx-parser.js?v=6.4.10"></script>
-  <script defer src="./js/12-quiz-engine.js?v=6.4.21"></script>
+  <script defer src="./js/12-quiz-engine.js?v=6.4.22"></script>
   <script defer src="./js/13-validator-core.js"></script>
-  <script defer src="./js/14-validator-ui.js"></script>
+  <script defer src="./js/14-validator-ui.js?v=6.4.22"></script>
   <script defer src="./js/15-validator-draft.js"></script>
-  <script defer src="./js/16-main.js?v=6.4.21"></script>
+  <script defer src="./js/16-main.js?v=6.4.22"></script>
+  <script defer src="./js/17-bank-soal.js?v=6.4.22"></script>
 </body>
 </html>

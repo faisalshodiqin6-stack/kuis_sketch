@@ -7,6 +7,7 @@ function switchView(viewName) {
   el.resultView.classList.toggle('hidden', viewName !== 'result');
   el.placeholderView.classList.toggle('hidden', viewName !== 'placeholder');
   el.validatorView.classList.toggle('hidden', viewName !== 'validator');
+  if (el.bankView) el.bankView.classList.toggle('hidden', viewName !== 'bank');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 

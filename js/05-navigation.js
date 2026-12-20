@@ -19,9 +19,14 @@ function navigateTo(route, options = {}) {
     }
   }
 
-  // Jika user memilih menu 'quiz' dari navigasi saat belum ada sesi aktif, mulai kuis
+  // Hentikan timer jika meninggalkan sesi kuis aktif
+  if (state.currentRoute === 'quiz' && targetRoute !== 'quiz' && typeof stopQuizTimer === 'function') {
+    stopQuizTimer();
+  }
+
+  // Jika user memilih menu 'quiz' dari navigasi saat belum ada sesi aktif, arahkan ke Bank Soal
   if (targetRoute === 'quiz' && state.sessionQuestions.length === 0) {
-    startQuiz();
+    navigateTo('bank-soal');
     return;
   }
 
@@ -31,6 +36,9 @@ function navigateTo(route, options = {}) {
 
   if (targetRoute === 'home' || targetRoute === 'quiz' || targetRoute === 'result') {
     switchView(targetRoute);
+  } else if (targetRoute === 'bank-soal') {
+    if (typeof renderBankView === 'function') renderBankView();
+    switchView('bank');
   } else if (targetRoute === 'alat-validator') {
     renderValidatorView();
     switchView('validator');

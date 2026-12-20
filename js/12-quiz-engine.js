@@ -178,11 +178,21 @@ function jumpToQuestion(idx) {
   renderCurrentQuestion();
 }
 
-function startQuiz() {
-  const shouldShuffleQuestions = el.shuffleToggle.checked;
-  const shouldShuffleOptions = Boolean(el.shuffleOptionsToggle && el.shuffleOptionsToggle.checked);
-  state.navMode = el.navModeSelect ? el.navModeSelect.value : 'free';
-  state.feedbackMode = el.feedbackModeSelect ? el.feedbackModeSelect.value : 'immediate';
+function startQuiz(opts = {}) {
+  const shouldShuffleQuestions = typeof opts.shuffleQuestions === 'boolean'
+    ? opts.shuffleQuestions
+    : Boolean(el.shuffleToggle && el.shuffleToggle.checked);
+  const shouldShuffleOptions = typeof opts.shuffleOptions === 'boolean'
+    ? opts.shuffleOptions
+    : Boolean(el.shuffleOptionsToggle && el.shuffleOptionsToggle.checked);
+
+  const chosenNav = opts.navMode || (el.navModeSelect ? el.navModeSelect.value : 'free');
+  state.navMode = chosenNav === 'sequential' ? 'sequential' : 'free';
+  // Aturan wajib: Navigasi Bebas (dengan Tandai) PASTI Koreksi di Akhir;
+  // Navigasi Berurutan (tanpa Tandai) boleh Koreksi Langsung ataupun di Akhir.
+  state.feedbackMode = state.navMode === 'free'
+    ? 'deferred'
+    : (opts.feedbackMode || (el.feedbackModeSelect ? el.feedbackModeSelect.value : 'immediate'));
 
   let list = state.quiz.questions.map((item) => ({ ...item }));
   if (shouldShuffleQuestions) {
@@ -208,6 +218,9 @@ function startQuiz() {
   renderBreadcrumbs('quiz');
   updateActiveNavStates('quiz');
   renderCurrentQuestion();
+  if (typeof startQuizTimer === 'function') {
+    startQuizTimer(Number(opts.timerMinutes) || 0);
+  }
 }
 
 function appendRichContent(container, htmlStr, options = {}) {
@@ -994,12 +1007,14 @@ function goNextQuestion() {
   }
 }
 
-function finishQuiz() {
-  const total = state.sessionQuestions.length;
+function finishQuiz(autoSubmit = false) {
+  if (typeof stopQuizTimer === 'function') {
+    stopQuizTimer();
+  }
   const unansweredCount = state.questionStates.filter((qs) => !qs || !qs.isAnswered).length;
   const flaggedCount = state.flaggedIndices.size;
 
-  if (state.navMode === 'free' && (unansweredCount > 0 || flaggedCount > 0)) {
+  if (!autoSubmit && state.navMode === 'free' && (unansweredCount > 0 || flaggedCount > 0)) {
     const notes = [];
     if (unansweredCount > 0) notes.push(`${unansweredCount} soal belum dijawab`);
     if (flaggedCount > 0) notes.push(`${flaggedCount} soal masih ditandai ragu-ragu`);
