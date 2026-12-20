@@ -21,9 +21,13 @@ body {
     radial-gradient(var(--dot-color) 1.1px, transparent 1.1px);
 }
 
-/* Hapus tab bar navigasi atas (navigasi utama ada di pembatas buku samping) */
-.top-nav {
+/* Hapus tab bar navigasi bawah */
+.bottom-nav {
   display: none !important;
+}
+
+body {
+  padding-bottom: 0 !important;
 }
 
 /* Header & Navigasi bergaya wireframe gambar tangan */
